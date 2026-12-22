@@ -15160,9 +15160,3 @@ table.coin-table td.coin-path {
     background: #ffffff !important; color: #dc2626 !important; -webkit-text-fill-color:#dc2626 !important;
     border-radius: 50%; box-shadow: none !important;
 }
-
-/* Side-panel inputs: keep placeholders readable and Cancel buttons visible */
-#pairInputGroup #pairCount { min-width: 100%; }
-#pairInputGroup #confirmPairCountBtn { width: 100%; margin-top: .5rem; }
-.tab-pane .btn-outline-light { color: #6c757d; border-color: #6c757d; }
-.tab-pane .btn-outline-light:hover { color: #fff; background: #6c757d; }
