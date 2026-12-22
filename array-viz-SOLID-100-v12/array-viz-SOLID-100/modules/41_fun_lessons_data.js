@@ -1,8 +1,8 @@
 // ================================================================
 // MODULE: FUN LESSONS (content)
-// One cartoon lesson per LeetCode Problem-IV topic. Each run() executes
-// the real algorithm and records a frame for every step, so whatever
-// input the learner types, the animation and the answer are genuine.
+// One interview lesson per LeetCode Problem-IV topic, pitched at B.Tech
+// students. Each run() executes the real algorithm and records a frame
+// for every step, so any input the learner types animates genuinely.
 // The player that draws these frames is 42_fun_lessons_player.js
 // ================================================================
 (function () {
@@ -14,7 +14,7 @@
     function ints(text, name, max = 10, min = 1, lo = -999, hi = 999) {
         const parts = String(text).split(/[,\s]+/).filter(Boolean);
         const nums = parts.map(Number);
-        if (parts.length < min || parts.length > max) fail(`${name}: give me ${min} to ${max} numbers.`);
+        if (parts.length < min || parts.length > max) fail(`${name}: enter ${min} to ${max} numbers.`);
         if (nums.some(n => !Number.isInteger(n) || n < lo || n > hi)) fail(`${name}: whole numbers from ${lo} to ${hi} only.`);
         return nums;
     }
@@ -23,298 +23,340 @@
     function cacheOps(text) {
         const ops = String(text).split(/[;\n]+/).map(s => s.trim()).filter(Boolean).map(s => {
             const m = s.match(/^(?:(put)\s+(\w{1,4})\s+(\w{1,4})|(get)\s+(\w{1,4}))$/i);
-            if (!m) fail(`I can't read "${s}". Write: put 1 A; get 1`);
+            if (!m) fail(`Cannot parse "${s}". Format: put 1 A; get 1`);
             return m[1] ? { put: true, k: m[2], v: m[3] } : { put: false, k: m[5] };
         });
-        if (!ops.length || ops.length > 14) fail('Give me 1 to 14 operations.');
+        if (!ops.length || ops.length > 14) fail('Enter 1 to 14 operations.');
         return ops;
     }
 
     // ---------- scene builders ----------
     // items: values; o.cls(i) -> css classes, o.top(i) -> marker, o.sub(i) -> caption
     const row = (label, items, o = {}) => `
-        <div class="fl-line"><span class="fl-label">${esc(label)}</span><div class="fl-row-boxes">${
+        <div class="fl-line"><div class="fl-label">${esc(label)}</div><div class="fl-boxes">${
             items.length ? items.map((v, i) => `
             <div class="fl-cell">
                 <span class="fl-top">${o.top ? o.top(i) || '' : ''}</span>
                 <span class="fl-box ${o.cls ? o.cls(i) || '' : ''}">${esc(v)}</span>
                 <span class="fl-sub">${esc(o.sub ? o.sub(i) : i)}</span>
-            </div>`).join('') : '<span class="fl-empty">(nothing here)</span>'
+            </div>`).join('') : '<span class="fl-empty">(empty)</span>'
         }</div></div>`;
 
     const meters = list => `<div class="fl-meters">${list.map(([k, v, cls]) =>
         `<div class="fl-meter ${cls || ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>`;
 
-    // Collects frames. say = narration, line = code line(s) to highlight
+    // Collects frames: say = mascot's line, math = the computation, line = code line(s)
     function film() {
         const frames = [];
-        const add = (scene, say, line, mood) => frames.push({ scene, say, line: [].concat(line ?? []), mood: mood || '' });
+        const add = (scene, say, math, line, mood) => frames.push({ scene, say, math, line: [].concat(line ?? []), mood: mood || '' });
         return { frames, add, done: answer => ({ frames, answer }) };
     }
 
     const lessons = [];
+    const ch = (t, h, v) => ({ t, h, v });
 
     // ============================================================
     lessons.push({
-        button: 'maxSubarrayOneDeletionBtn', hero: '🐊', lc: 1186,
-        title: 'Chompy the Croc and the Spit-Out Ticket',
-        story: 'Chompy eats snacks in a row and cannot skip around. Yummy snacks add points, rotten ones subtract. Chompy owns ONE magic ticket to spit out a single snack.',
-        inputs: [{ key: 'a', label: 'Snack points', value: '1,-2,4,3,-9,5', useArray: true }],
+        button: 'maxSubarrayOneDeletionBtn', lc: 1186, hero: '🧑‍🎓', colors: ['#052e16', '#166534'],
+        title: 'Maximum Subarray Sum with One Deletion', mascot: 'CGPA Charlie',
+        story: 'Weekly performance scores, some negative. Choose one contiguous stretch to show the recruiter, and you may erase at most ONE bad week inside it.',
+        inputs: [{ key: 'a', label: 'Weekly scores', value: '1,-2,4,3,-9,5', useArray: true }],
+        cards: [
+            ['💡 Intuition', 'Kadane, but with <b>two lives</b>: a run that has not deleted anything, and a run that already has.'],
+            ['🧮 Recurrence', '<code>keep = max(keep + x, x)</code><br><code>used = max(used + x, keep<sub>prev</sub>)</code><br>Deleting <code>x</code> means taking the previous <code>keep</code>.'],
+            ['⏱ Complexity', '<b>O(n)</b> time, <b>O(1)</b> space.<br>Brute force (every subarray, every deletion) is O(n³).']
+        ],
         code: [
-            'let keep = a[0];          // ticket unused',
-            'let used = -Infinity;     // ticket used',
-            'let best = a[0];',
-            'for (let i = 1; i < a.length; i++) {',
-            '  used = Math.max(used + a[i], keep);',
-            '  keep = Math.max(keep + a[i], a[i]);',
-            '  best = Math.max(best, keep, used);',
-            '}',
-            'return best;'
+            'def maximumSum(a):',
+            '    keep = best = a[0]',
+            "    used = float('-inf')",
+            '    for x in a[1:]:',
+            '        used = max(used + x, keep)',
+            '        keep = max(keep + x, x)',
+            '        best = max(best, keep, used)',
+            '    return best'
+        ],
+        predict: { q: 'what is the best sum?', of: a => a },
+        challenges: [
+            ch('Warm-up', 'One bad week', { a: '1,-2,0,3' }), ch('No deletion', 'Do you even need it?', { a: '2,3,4' }),
+            ch('All red 🔻', 'Cannot delete everything', { a: '-5,-1,-7' }), ch('Two villains', 'Only one can go', { a: '8,-6,-6,8' }),
+            ch('Boss fight', 'Spot the right one', { a: '5,-4,6,-3,-8,9' })
         ],
         run(v) {
-            const a = ints(v.a, 'Snack points', 10);
+            const a = ints(v.a, 'Weekly scores', 10);
             const f = film();
             let keep = a[0], used = -Infinity, best = a[0];
-            const scene = i => row('Snacks', a, {
-                cls: j => (j === i ? 'now ' : j < i ? 'seen ' : '') + (a[j] < 0 ? 'bad' : 'good'),
-                top: j => (j === i ? '🐊' : ''), sub: j => (a[j] < 0 ? '🤢' : '😋')
-            }) + meters([['keep (ticket in pocket)', keep], ['used (ticket spent)', used === -Infinity ? '—' : used], ['BEST ever', best, 'gold']]);
-            f.add(scene(0), `First bite: ${a[0]}. Chompy cannot spend the ticket yet, because an empty tummy is not allowed!`, [0, 1, 2]);
+            const show = n => (n === -Infinity ? '−∞' : n);
+            const scene = i => row('a[ ]', a, {
+                cls: j => (j === i ? 'now ' : j < i ? 'seen ' : '') + (a[j] < 0 ? 'bad' : ''),
+                top: j => (j === i ? '👇' : '')
+            }) + meters([['keep (nothing deleted)', keep, 'blue'], ['used (1 deleted)', show(used), 'pink'], ['best', best, 'gold']]);
+            f.add(scene(0), `Week 1 is compulsory: the subarray cannot be empty. So <b>used</b> is impossible for now.`, `keep = best = ${a[0]},  used = −∞`, [1, 2]);
             for (let i = 1; i < a.length; i++) {
                 const x = a[i], oldKeep = keep, extend = used + x;
                 used = Math.max(extend, oldKeep);
                 f.add(scene(i), used === oldKeep
-                    ? `PTOOEY! 💦 Spitting out ${x} keeps ${oldKeep}. That beats ${extend === -Infinity ? 'nothing' : extend}.`
-                    : `Ticket already spent earlier, so just gulp ${x}: used = ${used}.`, 4, x < 0 ? 'yuck' : '');
+                    ? `Ctrl+Z on <b>${x}</b>! 🧽 Erasing this week is the best use of my one deletion.`
+                    : `Deletion already spent earlier, so week <b>${x}</b> has to stay on the record.`,
+                    `used = max(used + x, keep) = max(${show(extend)}, ${oldKeep}) = ${used}`, 4, x < 0 ? 'sad' : '');
                 keep = Math.max(oldKeep + x, x);
-                f.add(scene(i), keep === x && oldKeep + x < x
-                    ? `That old tummy (${oldKeep}) is dragging me down. FRESH START at ${x}! 🛁`
-                    : `Keep munching without the ticket: ${oldKeep} + (${x}) = ${keep}.`, 5);
+                f.add(scene(i), oldKeep + x < x
+                    ? `My history is pure baggage. <b>Fresh start</b> from ${x}, like a new semester. 🎒`
+                    : `Carry the streak forward without deleting anything.`,
+                    `keep = max(keep + x, x) = max(${oldKeep + x}, ${x}) = ${keep}`, 5);
                 const old = best;
                 best = Math.max(best, keep, used);
-                f.add(scene(i), best > old ? `🏆 NEW RECORD: ${best}! Chompy does a happy tail wiggle.` : `Record stays ${best}.`, 6, best > old ? 'yay' : '');
+                f.add(scene(i), best > old ? `New personal best: <b>${best}</b>. Putting that on the résumé! 📄` : `Nothing beats ${best} yet.`,
+                    `best = max(${old}, ${keep}, ${used}) = ${best}`, 6, best > old ? 'happy' : '');
             }
-            f.add(scene(a.length), `Burp! 🎉 The biggest meal with at most one spit-out is ${best}.`, 8, 'party');
+            f.add(scene(a.length), `Placement-ready: the answer is <b>${best}</b>. 🎓`, `return ${best}`, 7, 'party');
             return f.done(best);
-        },
-        insight: 'Keep TWO running answers: "no deletion yet" and "one deletion used". Deleting a[i] means used = keep from the step before.',
-        complexity: 'Time O(n) · Space O(1)',
-        traps: 'All-negative arrays: the answer is the largest single number, never 0. Update used BEFORE keep, or you delete the wrong snack.',
-        ask: 'Follow-up: "What if you may delete k elements?" Keep an array of k+1 states.',
-        quiz: { q: 'Why must used be updated before keep?', options: ['used needs the OLD keep', 'JavaScript is slower otherwise', 'keep can never be negative'], answer: 0 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'maxPairChainBtn', hero: '🐸', lc: 646,
-        title: 'Froggo’s Lily Pad Parkour',
-        story: 'Each pair [a,b] is a lily pad from a to b. Froggo may hop only to a pad that STARTS after the last one ENDED. Visit as many pads as possible!',
-        inputs: [{ key: 'p', label: 'Pads', value: '[1,2] [2,3] [3,4] [7,9] [5,6]' }],
+        button: 'maxPairChainBtn', lc: 646, hero: '🧑‍💼', colors: ['#082f49', '#0e7490'],
+        title: 'Maximum Length of Pair Chain', mascot: 'Placement Coordinator Priya',
+        story: 'Placement day: each [start, end] is an interview slot. You can attend the next one only if it starts strictly AFTER the last one ended. Attend as many as possible.',
+        inputs: [{ key: 'p', label: 'Slots [a,b]', value: '[1,2] [2,3] [3,4] [7,9] [5,6]' }],
+        cards: [
+            ['💡 Intuition', 'Always take the slot that <b>frees you earliest</b>. It leaves the most room for the future.'],
+            ['🧮 Greedy proof', 'Exchange argument: swapping any first choice for the earliest-ending one never reduces the count. So greedy is optimal.'],
+            ['⏱ Complexity', '<b>O(n log n)</b> for the sort, O(1) extra.<br>The DP version is O(n²): mention it, then improve.']
+        ],
         code: [
-            'pairs.sort((x, y) => x[1] - y[1]);  // earliest END first',
-            'let end = -Infinity, count = 0;',
-            'for (const [a, b] of pairs) {',
-            '  if (a > end) {',
-            '    count++;',
-            '    end = b;',
-            '  }',
-            '}',
-            'return count;'
+            'def findLongestChain(pairs):',
+            '    pairs.sort(key=lambda p: p[1])',
+            "    end, count = float('-inf'), 0",
+            '    for a, b in pairs:',
+            '        if a > end:',
+            '            count += 1',
+            '            end = b',
+            '    return count'
+        ],
+        predict: { q: 'how many slots can you attend?', of: a => a },
+        challenges: [
+            ch('Warm-up', 'Touching ends', { p: '[1,2] [2,3] [3,4]' }), ch('The hog 🐘', 'One slot blocks all', { p: '[1,10] [2,3] [4,5]' }),
+            ch('Free day', 'No clashes', { p: '[1,2] [7,8] [4,5]' }), ch('Negative time', 'Sorting still works', { p: '[-9,-5] [-6,0] [-4,2] [1,3]' }),
+            ch('Boss fight', 'Heavy overlap', { p: '[1,4] [2,3] [3,6] [5,7] [8,9] [4,8]' })
         ],
         run(v) {
             const found = [...String(v.p).matchAll(/\[\s*(-?\d{1,3})\s*,\s*(-?\d{1,3})\s*\]/g)].map(m => [+m[1], +m[2]]);
-            if (!found.length || found.length > 8 || String(v.p).replace(/\[[^\]]*\]/g, '').replace(/[,\s]/g, '')) fail('Write 1 to 8 pads like: [1,2] [3,4]');
-            if (found.some(([a, b]) => a >= b)) fail('Every pad needs a < b.');
+            if (!found.length || found.length > 8 || String(v.p).replace(/\[[^\]]*\]/g, '').replace(/[,\s]/g, '')) fail('Enter 1 to 8 slots like: [1,2] [3,4]');
+            if (found.some(([a, b]) => a >= b)) fail('Every slot needs a < b.');
             const f = film();
             const p = [...found];
             const state = [];
             let end = -Infinity, count = 0;
-            const scene = i => row('Pads', p.map(x => `${x[0]}→${x[1]}`), {
+            const scene = i => row('slots', p.map(x => `${x[0]}→${x[1]}`), {
                 cls: j => (state[j] || '') + (j === i ? ' now' : ''),
-                top: j => (j === i ? '🐸' : state[j] === 'good' ? '🪷' : state[j] === 'bad' ? '💦' : '')
-            }) + meters([['last pad ended at', end === -Infinity ? '—' : end], ['pads visited', count, 'gold']]);
-            f.add(scene(-1), 'Pads are floating around in chaos. Froggo is confused. 🌀');
+                top: j => (j === i ? '👇' : state[j] === 'good' ? '✅' : state[j] === 'bad' ? '🚫' : '')
+            }) + meters([['free after', end === -Infinity ? '−∞' : end, 'blue'], ['attended', count, 'gold']]);
+            f.add(scene(-1), 'The HR mails arrived in random order. Classic. 📬', `${p.length} slots, unsorted`, 0);
             p.sort((x, y) => x[1] - y[1]);
-            f.add(scene(-1), 'Secret frog wisdom: sort by END. A pad that finishes early leaves the most room for later hops!', 0, 'yay');
+            f.add(scene(-1), 'Sort by <b>END</b> time, not start. Whoever finishes first frees you first!', 'sort(key = end)', 1, 'happy');
             p.forEach(([a, b], i) => {
-                f.add(scene(i), `Can I hop to ${a}→${b}? Does ${a} come after ${end === -Infinity ? 'the very beginning' : end}?`, [2, 3]);
+                const was = end === -Infinity ? '−∞' : end;
+                f.add(scene(i), `Next slot: ${a} to ${b}. Am I free by then?`, `is ${a} > ${was} ?`, [3, 4], 'think');
                 if (a > end) {
                     count++; end = b; state[i] = 'good';
-                    f.add(scene(i), `RIBBIT! 🎯 Landed. ${count} pad(s) so far, now standing until ${b}.`, [4, 5], 'yay');
+                    f.add(scene(i), `Attending! 🤝 I am now busy until <b>${b}</b>.`, `count = ${count},  end = ${b}`, [5, 6], 'happy');
                 } else {
                     state[i] = 'bad';
-                    f.add(scene(i), `SPLASH! 💦 ${a} is not greater than ${end}. Skip this soggy pad.`, 3, 'yuck');
+                    f.add(scene(i), `Clash! I am still in the previous interview. Skip it, no regrets.`, `${a} ≤ ${end} → skip`, 4, 'sad');
                 }
             });
-            f.add(scene(-1), `🎉 Froggo’s longest chain has ${count} pad(s)!`, 8, 'party');
+            f.add(scene(-1), `<b>${count}</b> interview(s) in one day. Offer letters loading… 💼`, `return ${count}`, 7, 'party');
             return f.done(count);
-        },
-        insight: 'This is interval scheduling: greedily take the pair that ENDS first. It beats the O(n²) DP the original visualizer teaches, so mention both.',
-        complexity: 'Time O(n log n) for the sort · Space O(1) extra',
-        traps: 'Sorting by START fails: [1,10] would block [2,3] and [4,5]. The test is a > end, not a >= end.',
-        ask: 'Follow-up: "Minimum pairs to remove so none overlap?" That is LeetCode 435, the same greedy.',
-        quiz: { q: 'What do we sort by?', options: ['Start of the pair', 'End of the pair', 'Length of the pair'], answer: 1 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'gridPathsBtn', hero: '🤖', lc: 62,
-        title: 'Pizza-Bot’s Delivery Maze',
-        story: 'Pizza-Bot starts top-left and the hungry customer sits bottom-right. The bot can only roll RIGHT or DOWN. How many different routes can deliver the pizza?',
-        inputs: [{ key: 'm', label: 'Rows', value: '3' }, { key: 'n', label: 'Columns', value: '4' }],
+        button: 'gridPathsBtn', lc: 62, hero: '🤖', colors: ['#1c1917', '#b45309'],
+        title: 'Grid Paths (Unique Paths)', mascot: 'Delivery Bot DP-42',
+        story: 'A campus delivery bot goes from the canteen (top-left) to your hostel room (bottom-right), moving only RIGHT or DOWN. Count the different routes.',
+        inputs: [{ key: 'm', label: 'Rows m', value: '3' }, { key: 'n', label: 'Columns n', value: '4' }],
+        cards: [
+            ['💡 Intuition', 'You enter a cell only from <b>above</b> or from the <b>left</b>. Add those two counts.'],
+            ['🧮 Recurrence', '<code>dp[r][c] = dp[r-1][c] + dp[r][c-1]</code><br>One row is enough: <code>dp[c] += dp[c-1]</code>'],
+            ['⏱ Complexity', '<b>O(m·n)</b> time, <b>O(n)</b> space.<br>Closed form: C(m+n−2, m−1).']
+        ],
         code: [
-            'const dp = new Array(n).fill(1);   // top row: 1 way',
-            'for (let r = 1; r < m; r++) {',
-            '  for (let c = 1; c < n; c++) {',
-            '    dp[c] += dp[c - 1];  // from above + from left',
-            '  }',
-            '}',
-            'return dp[n - 1];'
+            'def uniquePaths(m, n):',
+            '    dp = [1] * n',
+            '    for r in range(1, m):',
+            '        for c in range(1, n):',
+            '            dp[c] += dp[c - 1]',
+            '    return dp[-1]'
+        ],
+        predict: { q: 'how many routes are there?', of: a => a },
+        challenges: [
+            ch('Warm-up', 'Tiny grid', { m: '2', n: '2' }), ch('Corridor', 'Only one row', { m: '1', n: '6' }),
+            ch('Square 3×3', 'Think C(4,2)', { m: '3', n: '3' }), ch('Symmetry', 'Compare 3×5 with 5×3', { m: '5', n: '3' }),
+            ch('Boss fight', 'Full 6×6', { m: '6', n: '6' })
         ],
         run(v) {
             const m = int(v.m, 'Rows', 1, 6), n = int(v.n, 'Columns', 1, 6);
             const f = film();
             const g = Array.from({ length: m }, () => new Array(n).fill(''));
-            const scene = (r, c) => `<div class="fl-grid" style="grid-template-columns:repeat(${n},52px)">${g.map((line, i) => line.map((x, j) =>
-                `<span class="fl-box ${i === r && j === c ? 'now' : (i === r - 1 && j === c) || (i === r && j === c - 1) ? 'help' : x !== '' ? 'good' : ''}">${
-                    i === r && j === c ? '🤖' : i === m - 1 && j === n - 1 && x === '' ? '😋' : ''}<em>${x}</em></span>`).join('')).join('')}</div>`;
+            const scene = (r, c) => `<div class="fl-grid" style="grid-template-columns:repeat(${n},54px)">${g.map((line, i) => line.map((x, j) =>
+                `<span class="fl-box ${i === r && j === c ? 'now' : i === r - 1 && j === c ? 'blue' : i === r && j === c - 1 ? 'pink' : x !== '' ? 'good' : ''}">${
+                    i === r && j === c ? '🤖' : i === 0 && j === 0 ? '🍔' : i === m - 1 && j === n - 1 ? '🏠' : ''}<em>${x}</em></span>`).join('')).join('')}</div>`;
             for (let c = 0; c < n; c++) g[0][c] = 1;
             for (let r = 0; r < m; r++) g[r][0] = 1;
-            f.add(scene(-1, -1), 'Top row and left column: only ONE way to get there (go straight, no choices). So they are all 1.', 0);
+            f.add(scene(-1, -1), 'Base case: along the top row or left column there is no choice at all. Just drive straight.', 'dp = [1] * n', 1);
             for (let r = 1; r < m; r++) {
                 for (let c = 1; c < n; c++) {
-                    f.add(scene(r, c), `Bot asks: "How can I reach here?" Only from ABOVE (${g[r - 1][c]} ways) or from the LEFT (${g[r][c - 1]} ways).`, [2, 3]);
+                    f.add(scene(r, c), 'How could I have arrived here? Only from <b style="color:#0e7490">above</b> or from the <b style="color:#be185d">left</b>.', `dp[${r}][${c}] = ?`, [2, 3], 'think');
                     g[r][c] = g[r - 1][c] + g[r][c - 1];
-                    f.add(scene(r, c), `${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]} routes. Beep boop! 🤓`, 3, 'yay');
+                    f.add(scene(r, c), 'Beep! Add them. No route is counted twice because the last move differs.', `dp[${r}][${c}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}`, 4, 'happy');
                 }
             }
-            f.add(scene(-1, -1), `🍕 DELIVERED! There are ${g[m - 1][n - 1]} different routes.`, 6, 'party');
+            f.add(scene(-1, -1), `Food delivered 🍔➡️🏠 by any of <b>${g[m - 1][n - 1]}</b> routes. Still cold, obviously.`, `return ${g[m - 1][n - 1]}`, 5, 'party');
             return f.done(g[m - 1][n - 1]);
-        },
-        insight: 'ways(cell) = ways(above) + ways(left). One row of memory is enough, because "above" is what dp[c] still holds.',
-        complexity: 'Time O(m·n) · Space O(n)',
-        traps: 'Plain recursion without memo is exponential. Say this out loud, then show the DP.',
-        ask: 'Follow-up: obstacles (LeetCode 63): set blocked cells to 0. Math answer: C(m+n−2, m−1).',
-        quiz: { q: 'A blocked cell should hold…', options: ['1 way', '0 ways', 'the value from above'], answer: 1 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'arithmeticSlicesBtn', hero: '🧗', lc: 413,
-        title: 'Stair-Master Sam Counts Staircases',
-        story: 'A "staircase" is 3 or more neighbouring steps with the SAME jump between them. Sam walks along and counts every staircase hiding inside.',
-        inputs: [{ key: 'a', label: 'Step heights', value: '1,2,3,4,8,12,16', useArray: true }],
+        button: 'arithmeticSlicesBtn', lc: 413, hero: '🕵️', colors: ['#172554', '#4338ca'],
+        title: 'Arithmetic Slices', mascot: 'Detective Delta',
+        story: 'An arithmetic slice is a contiguous subarray of length ≥ 3 with a constant difference. The detective hunts for every one of them in a single pass.',
+        inputs: [{ key: 'a', label: 'Array', value: '1,2,3,4,8,12,16', useArray: true }],
+        cards: [
+            ['💡 Intuition', 'Extending a streak by one element creates exactly <b>one more</b> new slice than the previous step.'],
+            ['🧮 Recurrence', 'If <code>a[i]−a[i−1] == a[i−1]−a[i−2]</code><br>then <code>run = run + 1</code>, else <code>0</code>.<br>Answer = Σ run.'],
+            ['⏱ Complexity', '<b>O(n)</b> time, <b>O(1)</b> space.<br>Checking all subarrays is O(n³).']
+        ],
         code: [
-            'let run = 0, total = 0;',
-            'for (let i = 2; i < a.length; i++) {',
-            '  if (a[i] - a[i-1] === a[i-1] - a[i-2]) {',
-            '    run++;          // one more than last time',
-            '    total += run;',
-            '  } else {',
-            '    run = 0;',
-            '  }',
-            '}',
-            'return total;'
+            'def numberOfArithmeticSlices(a):',
+            '    run = total = 0',
+            '    for i in range(2, len(a)):',
+            '        if a[i] - a[i-1] == a[i-1] - a[i-2]:',
+            '            run += 1',
+            '            total += run',
+            '        else:',
+            '            run = 0',
+            '    return total'
+        ],
+        predict: { q: 'how many slices are hiding?', of: a => a },
+        challenges: [
+            ch('Warm-up', 'Classic four', { a: '1,2,3,4' }), ch('Flat line', 'Difference zero', { a: '7,7,7,7,7' }),
+            ch('No clue', 'Nothing matches', { a: '1,2,4,7,11' }), ch('Downhill', 'Negative difference', { a: '10,8,6,4,2' }),
+            ch('Boss fight', 'Two separate streaks', { a: '1,3,5,7,8,9,10' })
         ],
         run(v) {
-            const a = ints(v.a, 'Step heights', 10);
+            const a = ints(v.a, 'Array', 10);
             const f = film();
             let run = 0, total = 0;
-            const scene = i => row('Steps', a, {
-                cls: j => (i >= 2 && j >= i - Math.max(run + 1, 2) && j <= i ? (run ? 'good' : 'help') : ''),
-                top: j => (j === i ? '🧗' : ''),
-                sub: j => (j ? (a[j] - a[j - 1] >= 0 ? '+' : '') + (a[j] - a[j - 1]) : 'start')
-            }) + meters([['new staircases ending here', run], ['TOTAL', total, 'gold']]);
-            f.add(scene(-1), 'The little numbers under the boxes are the JUMPS. Sam loves it when jumps repeat.', 0);
+            const scene = i => row('a[ ]  (number below = difference)', a, {
+                cls: j => (i >= 2 && j >= i - Math.max(run + 1, 2) && j <= i ? (run ? 'good' : 'blue') : ''),
+                top: j => (j === i ? '🔍' : ''),
+                sub: j => (j ? (a[j] - a[j - 1] >= 0 ? '+' : '') + (a[j] - a[j - 1]) : '·')
+            }) + meters([['run (new slices here)', run, 'blue'], ['total', total, 'gold']]);
+            f.add(scene(-1), 'Evidence board ready. Only the <b>differences</b> matter, the values are decoys.', 'run = total = 0', 1);
             for (let i = 2; i < a.length; i++) {
                 const d1 = a[i - 1] - a[i - 2], d2 = a[i] - a[i - 1];
                 if (d1 === d2) {
                     run++; total += run;
-                    f.add(scene(i), `Same jump (${d2})! 🤩 The staircase grows, giving ${run} NEW slice(s) ending right here.`, [2, 3, 4], 'yay');
+                    f.add(scene(i), `Same difference! The streak grows and <b>${run}</b> new slice(s) end right here. 🧲`, `${d2} == ${d1} → run = ${run}, total = ${total}`, [3, 4, 5], 'happy');
                 } else {
                     run = 0;
-                    f.add(scene(i), `Jump changed from ${d1} to ${d2}. Sam trips! 🤕 Streak back to 0.`, [5, 6], 'yuck');
+                    f.add(scene(i), 'The pattern broke. Streak gone, like attendance after mid-sems. 📉', `${d2} ≠ ${d1} → run = 0`, [6, 7], 'sad');
                 }
             }
-            f.add(scene(-1), a.length < 3 ? 'Fewer than 3 steps: no staircase at all!' : `🎉 Sam found ${total} staircase(s)!`, 9, 'party');
+            f.add(scene(-1), a.length < 3 ? 'Under 3 elements: no slice can exist. Case closed.' : `Case closed: <b>${total}</b> slice(s).`, `return ${total}`, 8, 'party');
             return f.done(total);
-        },
-        insight: 'If a slice of length L ends here, stretching it by one creates exactly one more slice than before. So add 1, 2, 3… as the streak grows.',
-        complexity: 'Time O(n) · Space O(1)',
-        traps: 'Slices must be contiguous and length ≥ 3. Reset run to 0, not 1, when the difference changes.',
-        ask: 'Follow-up: "Count arithmetic SUBSEQUENCES" (LeetCode 446) needs a map per index, O(n²).',
-        quiz: { q: 'How many slices are inside 1,3,5,7?', options: ['2', '3', '4'], answer: 1 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'partitionEqualSubsetSumBtn', hero: '🏴‍☠️', lc: 416,
-        title: 'Two Pirate Twins Split the Loot',
-        story: 'Two jealous twins will sink the ship unless both get EXACTLY the same gold. So: can we pick some coins that add up to half of the total?',
-        inputs: [{ key: 'a', label: 'Gold bags', value: '1,5,11,5', useArray: true }],
+        button: 'partitionEqualSubsetSumBtn', lc: 416, hero: '🧾', colors: ['#3b0764', '#7e22ce'],
+        title: 'Partition Equal Subset Sum', mascot: 'Hostel Treasurer Tarun',
+        story: 'Two roommates refuse to pay unless the bills split into two groups with EXACTLY equal totals. Can it be done?',
+        inputs: [{ key: 'a', label: 'Bills', value: '1,5,11,5', useArray: true }],
+        cards: [
+            ['💡 Intuition', 'Equal halves ⇔ some subset sums to <b>total / 2</b>. That is 0/1 knapsack in disguise.'],
+            ['🧮 Recurrence', '<code>can[s] |= can[s − x]</code><br>Loop <code>s</code> <b>backwards</b> so each bill is used at most once.'],
+            ['⏱ Complexity', '<b>O(n · S)</b> time, <b>O(S)</b> space, S = total/2.<br>Pseudo-polynomial: the problem is NP-complete.']
+        ],
         code: [
-            'const sum = a.reduce((s, x) => s + x, 0);',
-            'if (sum % 2) return false;',
-            'const can = new Array(sum / 2 + 1).fill(false);',
-            'can[0] = true;',
-            'for (const x of a) {',
-            '  for (let s = sum / 2; s >= x; s--) {  // BACKWARDS',
-            '    if (can[s - x]) can[s] = true;',
-            '  }',
-            '}',
-            'return can[sum / 2];'
+            'def canPartition(a):',
+            '    total = sum(a)',
+            '    if total % 2: return False',
+            '    half = total // 2',
+            '    can = [True] + [False] * half',
+            '    for x in a:',
+            '        for s in range(half, x - 1, -1):',
+            '            can[s] = can[s] or can[s - x]',
+            '    return can[half]'
+        ],
+        predict: { q: 'can it be split? (true / false)', of: a => a, bool: true },
+        challenges: [
+            ch('Warm-up', 'A fair split', { a: '1,5,11,5' }), ch('Odd one', 'Check the total first', { a: '1,2,4' }),
+            ch('Even but no', 'Even is not enough', { a: '2,2,10' }), ch('Lonely bill', 'Only one item', { a: '8' }),
+            ch('Boss fight', 'Eight bills', { a: '3,9,7,5,11,2,8,5' })
         ],
         run(v) {
-            const a = ints(v.a, 'Gold bags', 8, 1, 1, 20);
+            const a = ints(v.a, 'Bills', 8, 1, 1, 20);
             const f = film();
             const sum = a.reduce((s, x) => s + x, 0), half = sum / 2;
             if (sum % 2) {
-                f.add(row('Bags', a) + meters([['total gold', sum, 'bad']]), `Total is ${sum}, an ODD number. You cannot cut a coin in half! ⚔️ Instant NO.`, [0, 1], 'yuck');
+                f.add(row('bills', a) + meters([['total', sum, 'pink']]), `Total is <b>${sum}</b>, which is odd. No DP needed, only therapy. 🙅`, `${sum} % 2 = 1 → False`, [1, 2], 'sad');
                 return f.done(false);
             }
-            if (half > 40) fail('Keep the total at 80 or less so the treasure map fits.');
+            if (half > 40) fail('Keep the total at 80 or less so the table fits.');
             const can = new Array(half + 1).fill(false);
             can[0] = true;
-            const scene = (i, hit) => row('Bags', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '🦜' : '') })
-                + row(`Reachable sums (target ${half})`, can.map((c, s) => s), {
-                    cls: s => (hit && hit.includes(s) ? 'now' : can[s] ? 'good' : 'dim'), top: s => (s === half ? '🎯' : ''), sub: s => (can[s] ? '✔' : '·')
+            const scene = (i, hit) => row('bills', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '👇' : '') })
+                + row(`can[s]: reachable sums, target ${half}`, can.map((c, s) => s), {
+                    cls: s => (hit && hit.includes(s) ? 'gold' : can[s] ? 'good' : 'dim'), top: s => (s === half ? '🎯' : ''), sub: s => (can[s] ? 'T' : 'F')
                 });
-            f.add(scene(-1), `Total ${sum}, so each twin needs ${half}. We can always make 0: take nothing! 😴`, [0, 2, 3]);
+            f.add(scene(-1), `Total ${sum}, so each side needs <b>${half}</b>. Sum 0 is always reachable: pay nothing (dream).`, 'can[0] = True', [3, 4]);
             a.forEach((x, i) => {
                 const fresh = [];
                 for (let s = half; s >= x; s--) if (can[s - x] && !can[s]) { can[s] = true; fresh.push(s); }
                 f.add(scene(i, fresh), fresh.length
-                    ? `Bag ${x} joins! New sums unlocked: ${fresh.reverse().join(', ')}. 🔓`
-                    : `Bag ${x} unlocks nothing new. Parrot shrugs. 🤷`, [4, 5, 6], fresh.length ? 'yay' : '');
+                    ? `Bill <b>₹${x}</b> unlocks new sums. Scanning right-to-left so I never pay it twice. 🔓`
+                    : `Bill ₹${x} unlocks nothing new.`,
+                    fresh.length ? `new: ${[...fresh].reverse().join(', ')}` : 'no change', [5, 6, 7], fresh.length ? 'happy' : 'think');
             });
-            f.add(scene(-1), can[half] ? `🎉 YES! Some bags make exactly ${half}. The twins hug. The ship is saved!` : `😱 NO pile makes ${half}. Abandon ship!`, 9, can[half] ? 'party' : 'yuck');
+            f.add(scene(-1), can[half] ? `Yes! A group totals <b>${half}</b>. Friendship saved. 🤝` : `No group totals ${half}. Someone is moving out. 🧳`,
+                `return ${can[half] ? 'True' : 'False'}`, 8, can[half] ? 'party' : 'sad');
             return f.done(can[half]);
-        },
-        insight: 'This is 0/1 knapsack: "can some subset reach sum/2?" Looping backwards stops one bag being used twice.',
-        complexity: 'Time O(n · sum/2) · Space O(sum/2)',
-        traps: 'Forgetting the odd-total shortcut, and looping forwards (that turns it into unlimited coins).',
-        ask: 'Follow-up: "Split into two parts with the smallest difference?" Take the largest reachable s ≤ sum/2.',
-        quiz: { q: 'Why loop s backwards?', options: ['It is faster', 'So each bag is used only once', 'To avoid negative numbers'], answer: 1 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'targetSumBtn', from: { t: 'targetSumInput' }, hero: '🧙', lc: 494,
-        title: 'The Indecisive Wizard of Plus and Minus',
-        story: 'Wizard Wobbles must stick a + or a − on EVERY number. How many spell combinations land exactly on the target?',
+        button: 'targetSumBtn', from: { t: 'targetSumInput' }, lc: 494, hero: '🧙', colors: ['#4c0519', '#be123c'],
+        title: 'Target Sum', mascot: 'Operator-Overload Wizard',
+        story: 'Put + or − in front of EVERY number. How many sign assignments evaluate to the target?',
         inputs: [{ key: 'a', label: 'Numbers', value: '1,1,1,1,1', useArray: true }, { key: 't', label: 'Target', value: '3' }],
+        cards: [
+            ['💡 Intuition', '2ⁿ expressions, but very few <b>distinct sums</b>. Merge the duplicates.'],
+            ['🧮 State', '<code>ways[sum]</code> = number of prefixes that reach <code>sum</code>.<br>Each x sends it to <code>sum+x</code> and <code>sum−x</code>.'],
+            ['⏱ Complexity', '<b>O(n · S)</b> vs O(2ⁿ) brute force.<br>Also reducible to subset-sum: (total+target)/2.']
+        ],
         code: [
-            'let ways = new Map([[0, 1]]);   // sum -> how many ways',
-            'for (const x of a) {',
-            '  const next = new Map();',
-            '  for (const [sum, w] of ways) {',
-            '    for (const s of [sum + x, sum - x]) {',
-            '      next.set(s, (next.get(s) || 0) + w);',
-            '    }',
-            '  }',
-            '  ways = next;',
-            '}',
-            'return ways.get(target) || 0;'
+            'def findTargetSumWays(a, target):',
+            '    ways = {0: 1}',
+            '    for x in a:',
+            '        nxt = defaultdict(int)',
+            '        for s, w in ways.items():',
+            '            nxt[s + x] += w',
+            '            nxt[s - x] += w',
+            '        ways = nxt',
+            '    return ways.get(target, 0)'
+        ],
+        predict: { q: 'how many ways hit the target?', of: a => a },
+        challenges: [
+            ch('Warm-up', 'Five ones', { a: '1,1,1,1,1', t: '3' }), ch('Zero trap 0️⃣', '+0 and −0 both count', { a: '0,0,1', t: '1' }),
+            ch('Parity', 'Can it ever be odd?', { a: '2,4,6', t: '3' }), ch('Balance', 'Target zero', { a: '1,2,3', t: '0' }),
+            ch('Boss fight', 'Seven numbers', { a: '1,2,3,4,5,6,7', t: '0' })
         ],
         run(v) {
             const a = ints(v.a, 'Numbers', 7, 1, 0, 20), t = int(v.t, 'Target', -999, 999);
@@ -322,331 +364,378 @@
             let ways = new Map([[0, 1]]);
             const scene = i => {
                 const keys = [...ways.keys()].sort((x, y) => x - y);
-                return row('Numbers', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '🪄' : '') })
-                    + row('Parallel universes (sum → ways)', keys.map(k => ways.get(k)), {
-                        cls: j => (keys[j] === t ? 'gold' : 'help'), top: j => (keys[j] === t ? '🎯' : ''), sub: j => 'sum ' + keys[j]
+                return row('numbers', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '🪄' : '') })
+                    + row('ways[sum]  (sum shown below)', keys.map(k => ways.get(k)), {
+                        cls: j => (keys[j] === t ? 'gold' : 'blue'), top: j => (keys[j] === t ? '🎯' : ''), sub: j => keys[j]
                     });
             };
-            f.add(scene(-1), 'Before any spell there is exactly 1 universe, where the sum is 0.', 0);
+            f.add(scene(-1), 'Before any operator there is exactly one empty expression, worth 0.', 'ways = {0: 1}', 1);
             a.forEach((x, i) => {
                 const next = new Map();
                 for (const [s, w] of ways) for (const u of [s + x, s - x]) next.set(u, (next.get(u) || 0) + w);
                 ways = next;
-                f.add(scene(i), `ZAP! ⚡ Every universe splits: +${x} and −${x}. Twins that land on the same sum merge and add their counts.`, [1, 3, 4, 5], i % 2 ? 'yuck' : 'yay');
+                f.add(scene(i), `<b>+${x}</b> or <b>−${x}</b>? Why choose! Fork every state, then merge equal sums. 🌌`,
+                    `${2 ** (i + 1)} expressions → only ${ways.size} distinct sum(s)`, [4, 5, 6, 7], 'happy');
             });
             const res = ways.get(t) || 0;
-            f.add(scene(-1), res ? `🎉 ${res} spell(s) hit ${t}!` : `No universe reaches ${t}. The wizard cries into his hat. 😭`, 10, res ? 'party' : 'yuck');
+            f.add(scene(-1), res ? `<b>${res}</b> expression(s) compile to ${t}. ✨` : `Nothing reaches ${t}. Even the wizard gets "undefined". 🫠`, `return ${res}`, 8, res ? 'party' : 'sad');
             return f.done(res);
-        },
-        insight: 'Do not explore 2ⁿ spell lists. Many reach the same sum, so store sum → count and merge them.',
-        complexity: 'Time O(n · S) · Space O(S), where S is the number of different sums',
-        traps: 'A 0 in the array doubles the count (+0 and −0 are different choices).',
-        ask: 'Follow-up: turn it into knapsack: count subsets with sum (total + target) / 2.',
-        quiz: { q: 'With numbers 0 and target 0, how many ways?', options: ['1', '2', '0'], answer: 1 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'wordBreakBtn', hero: '🦜', lc: 139,
-        title: 'Polly the Parrot Chops the Gibberish',
-        story: 'Polly hears one long squawk and must chop it into real dictionary words. A cut is only allowed if everything BEFORE it was already chopped properly.',
-        inputs: [{ key: 's', label: 'Squawk', value: 'applepenapple' }, { key: 'd', label: 'Dictionary', value: 'apple,pen' }],
+        button: 'wordBreakBtn', lc: 139, hero: '⌨️', colors: ['#042f2e', '#0f766e'],
+        title: 'Word Break', mascot: 'Parser Pooja',
+        story: 'Your spacebar died during a coding contest. Can the string still be split into words from the dictionary?',
+        inputs: [{ key: 's', label: 'String', value: 'applepenapple' }, { key: 'd', label: 'Dictionary', value: 'apple,pen' }],
+        cards: [
+            ['💡 Intuition', 'A prefix is breakable if a <b>shorter breakable prefix</b> is followed by a dictionary word.'],
+            ['🧮 Recurrence', '<code>ok[end] = any(ok[cut] and s[cut:end] in words)</code><br>Base: <code>ok[0] = True</code>'],
+            ['⏱ Complexity', 'O(n²) checks (O(n³) with slicing), O(n) space.<br>Greedy longest-word-first is <b>wrong</b>.']
+        ],
         code: [
-            'const ok = new Array(s.length + 1).fill(false);',
-            'ok[0] = true;                 // empty text is fine',
-            'for (let end = 1; end <= s.length; end++) {',
-            '  for (let cut = 0; cut < end; cut++) {',
-            '    if (ok[cut] && dict.has(s.slice(cut, end))) {',
-            '      ok[end] = true;',
-            '      break;',
-            '    }',
-            '  }',
-            '}',
-            'return ok[s.length];'
+            'def wordBreak(s, words):',
+            '    words = set(words)',
+            '    ok = [True] + [False] * len(s)',
+            '    for end in range(1, len(s) + 1):',
+            '        for cut in range(end):',
+            '            if ok[cut] and s[cut:end] in words:',
+            '                ok[end] = True',
+            '                break',
+            '    return ok[-1]'
+        ],
+        predict: { q: 'can it be split? (true / false)', of: a => a, bool: true },
+        challenges: [
+            ch('Warm-up', 'Reuse allowed', { s: 'applepenapple', d: 'apple,pen' }), ch('Greedy trap', 'Longest first fails', { s: 'cars', d: 'car,ca,rs' }),
+            ch('So close', 'One letter left', { s: 'catsandog', d: 'cats,dog,sand,and,cat' }), ch('All a’s', 'Many ways', { s: 'aaaaaaa', d: 'aaaa,aaa' }),
+            ch('Boss fight', 'CS vocabulary', { s: 'codedebugdeploy', d: 'code,de,bug,debug,deploy' })
         ],
         run(v) {
             const s = String(v.s).trim().toLowerCase();
             const words = String(v.d).toLowerCase().split(/[,\s]+/).filter(Boolean);
-            if (!/^[a-z]{1,16}$/.test(s)) fail('Squawk: 1 to 16 letters.');
+            if (!/^[a-z]{1,16}$/.test(s)) fail('String: 1 to 16 letters.');
             if (!words.length || words.length > 12) fail('Dictionary: 1 to 12 words.');
             const dict = new Set(words);
             const f = film();
             const ok = new Array(s.length + 1).fill(false);
             ok[0] = true;
-            const scene = (cut, end) => row('Squawk', s.split(''), {
+            const scene = (cut, end) => row('s', s.split(''), {
                 cls: j => (end && j >= cut && j < end ? 'now' : ok[j + 1] ? 'good' : ''),
-                top: j => (end && j === end - 1 ? '🦜' : ok[j + 1] ? '✂️' : ''), sub: j => j + 1
-            }) + `<div class="fl-words">${words.map(w => `<span class="${end && s.slice(cut, end) === w ? 'hit' : ''}">${esc(w)}</span>`).join('')}</div>`;
-            f.add(scene(0, 0), 'ok[0] = true: saying nothing is always correct. Even for a parrot. 🤐', 1);
+                top: j => (ok[j + 1] ? '✂️' : end && j === end - 1 ? '👇' : ''), sub: j => j + 1
+            }) + row('ok[i]', ok.map(o => (o ? 'T' : 'F')), { cls: j => (end && j === end ? 'gold' : ok[j] ? 'good' : 'dim') })
+                + `<div class="fl-words">${words.map(w => `<span class="${end && s.slice(cut, end) === w ? 'hit' : ''}">${esc(w)}</span>`).join('')}</div>`;
+            f.add(scene(0, 0), 'The empty string is trivially valid. Every great DP starts by doing nothing.', 'ok[0] = True', 2);
             for (let end = 1; end <= s.length; end++) {
-                for (let cut = end - 1; cut >= 0; cut--) {
+                for (let cut = 0; cut < end; cut++) {
                     if (ok[cut] && dict.has(s.slice(cut, end))) {
                         ok[end] = true;
-                        f.add(scene(cut, end), `SQUAWK! "${s.slice(cut, end)}" is a word and everything before it was fine. ✂️ Cut after letter ${end}!`, [4, 5, 6], 'yay');
+                        f.add(scene(cut, end), `Match! <b>"${s.slice(cut, end)}"</b> sits on top of an already-valid prefix. ✂️`, `ok[${cut}] and "${s.slice(cut, end)}" ∈ words → ok[${end}] = True`, [5, 6, 7], 'happy');
                         break;
                     }
                 }
-                if (!ok[end]) f.add(scene(0, end), `"${s.slice(0, end)}" has no good cut at the end yet. Polly keeps reading… 🤔`, [2, 3]);
+                if (!ok[end]) f.add(scene(0, end), `No valid last word ends at index ${end}. Keep compiling…`, `ok[${end}] = False`, [3, 4], 'think');
             }
             const res = ok[s.length];
-            f.add(scene(0, 0), res ? '🎉 Polly chopped the whole squawk into real words. Cracker time!' : '🙈 Cannot be chopped. Polly blames the dictionary.', 10, res ? 'party' : 'yuck');
+            f.add(scene(0, 0), res ? 'Parsed successfully. Spacebar not required. 🎉' : 'Parse error. Blame the dictionary, never the code. 🐛', `return ${res ? 'True' : 'False'}`, 8, res ? 'party' : 'sad');
             return f.done(res);
-        },
-        insight: 'ok[end] is true if some earlier true cut is followed by a dictionary word. The visualization shows the longest jumps being tried last.',
-        complexity: 'Time O(n²) checks (O(n³) counting slicing) · Space O(n)',
-        traps: 'Greedy "longest word first" fails: "cars" with [car, ca, rs] needs ca + rs.',
-        ask: 'Follow-up: "Return all the sentences" (LeetCode 140): DFS with memo.',
-        quiz: { q: 'ok[i] means…', options: ['letter i is a word', 'the first i letters can be fully split', 'there are i words'], answer: 1 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'maxRectangleBtn', from: { k: 'maxRectangleSum' }, hero: '🛗', lc: 363,
-        title: 'The Grumpy Elevator With a Weight Limit',
-        story: 'Pick neighbouring passengers. Their total weight must be as BIG as possible but never above K, or the elevator screams. (This is the 1-D heart of LeetCode 363.)',
-        inputs: [{ key: 'a', label: 'Weights', value: '2,-1,4,3,-2', useArray: true }, { key: 'k', label: 'Limit K', value: '6' }],
+        button: 'maxRectangleBtn', from: { k: 'maxRectangleSum' }, lc: 363, hero: '☁️', colors: ['#0c4a6e', '#2563eb'],
+        title: 'Max Subarray Sum No Larger Than K', mascot: 'Cloud-Bill Bhavya',
+        story: 'Daily cloud costs (negative = credits). Find the consecutive days that use the most of your ₹K budget without crossing it. This is the 1-D core of LeetCode 363.',
+        inputs: [{ key: 'a', label: 'Daily costs', value: '2,-1,4,3,-2', useArray: true }, { key: 'k', label: 'Budget K', value: '6' }],
+        cards: [
+            ['💡 Intuition', 'Subarray sum = <code>prefix_now − prefix_old</code>. To stay ≤ K, pick the <b>smallest</b> old prefix ≥ prefix − K.'],
+            ['🧮 Data structure', 'Keep old prefixes <b>sorted</b> and binary search (ceiling query).<br>A balanced BST or TreeSet in Java/C++.'],
+            ['⏱ Complexity', 'O(n log n) with a balanced tree. A Python list insert is O(n).<br>Sliding window <b>fails</b> with negatives.']
+        ],
         code: [
-            'const seen = [0];          // sorted prefix sums',
-            'let prefix = 0, best = -Infinity;',
-            'for (const x of a) {',
-            '  prefix += x;',
-            '  const i = lowerBound(seen, prefix - k);',
-            '  if (i < seen.length)',
-            '    best = Math.max(best, prefix - seen[i]);',
-            '  seen.splice(lowerBound(seen, prefix), 0, prefix);',
-            '}',
-            'return best;'
+            'def maxSumNoLargerThanK(a, k):',
+            "    seen, prefix, best = [0], 0, float('-inf')",
+            '    for x in a:',
+            '        prefix += x',
+            '        i = bisect_left(seen, prefix - k)',
+            '        if i < len(seen):',
+            '            best = max(best, prefix - seen[i])',
+            '        insort(seen, prefix)',
+            '    return best'
+        ],
+        predict: { q: 'what is the largest sum within budget?', of: a => a },
+        challenges: [
+            ch('Warm-up', 'Exactly on budget', { a: '2,2,-1', k: '3' }), ch('Credits', 'Negatives everywhere', { a: '5,-4,-3,5', k: '6' }),
+            ch('Broke 💸', 'Budget below everything', { a: '4,5,6', k: '3' }), ch('Negative budget', 'Need a net credit', { a: '3,-5,2,-4', k: '-2' }),
+            ch('Boss fight', 'Ten days', { a: '7,-3,4,-8,6,2,-1,5,-4,3', k: '10' })
         ],
         run(v) {
-            const a = ints(v.a, 'Weights', 10), k = int(v.k, 'Limit K', -999, 999);
+            const a = ints(v.a, 'Daily costs', 10), k = int(v.k, 'Budget K', -999, 999);
             const f = film();
             const seen = [0];
             let prefix = 0, best = -Infinity;
-            const scene = (i, pick) => row('Passengers', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '🛗' : '') })
-                + row('Old prefix sums (sorted)', seen, { cls: j => (j === pick ? 'gold' : 'help'), top: j => (j === pick ? '✂️' : '') })
-                + meters([['prefix', prefix], ['need old sum ≥', prefix - k], ['best ≤ ' + k, best === -Infinity ? '—' : best, 'gold']]);
-            f.add(scene(-1, -1), 'Trick: a group’s weight = prefix now − some older prefix. Start with an old prefix of 0.', [0, 1]);
+            const scene = (i, pick) => row('a[ ]', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '👇' : '') })
+                + row('seen: old prefix sums, sorted', seen, { cls: j => (j === pick ? 'gold' : 'blue'), top: j => (j === pick ? '✂️' : '') })
+                + meters([['prefix', prefix, 'blue'], ['need old ≥', prefix - k, 'pink'], ['best ≤ ' + k, best === -Infinity ? '−∞' : best, 'gold']]);
+            f.add(scene(-1, -1), 'Seed the list with prefix 0, so subarrays starting at day 1 are not forgotten.', 'seen = [0]', 1);
             a.forEach((x, i) => {
                 prefix += x;
-                f.add(scene(i, -1), `In hops ${x}. Running total ${prefix}. To stay ≤ ${k}, cut off an old prefix that is at least ${prefix - k}.`, [3, 4]);
+                f.add(scene(i, -1), `Day ${i + 1} costs ${x}. Which earlier point should I cut from?`, `prefix = ${prefix}, need old ≥ ${prefix} − ${k} = ${prefix - k}`, [3, 4], 'think');
                 const j = seen.findIndex(p => p >= prefix - k);
                 if (j >= 0) {
                     const got = prefix - seen[j];
                     best = Math.max(best, got);
-                    f.add(scene(i, j), `Smallest such old sum is ${seen[j]}: group weighs ${prefix} − ${seen[j]} = ${got}. ${got === k ? 'EXACTLY full! 🤩' : '👌'}`, [5, 6], 'yay');
+                    f.add(scene(i, j), got === k ? `Budget used <b>exactly</b>. Finance is crying happy tears. 🥹` : `Binary search found the ceiling. Valid window!`,
+                        `${prefix} − ${seen[j]} = ${got},  best = ${best}`, [5, 6], 'happy');
                 } else {
-                    f.add(scene(i, -1), '🚨 BEEEP! Every possible group ending here is too heavy.', 5, 'yuck');
+                    f.add(scene(i, -1), 'Every window ending today blows the budget. 🚨', 'no old prefix is large enough', 5, 'sad');
                 }
                 seen.push(prefix);
                 seen.sort((p, q) => p - q);
-                f.add(scene(i, -1), `Remember ${prefix} for the future, in sorted order.`, 7);
+                f.add(scene(i, -1), 'File this prefix away for future days, keeping the order.', `insort(${prefix})`, 7);
             });
             const res = best === -Infinity ? null : best;
-            f.add(scene(-1, -1), res === null ? `No group fits under ${k}. Take the stairs! 🚶` : `🎉 Heaviest allowed group weighs ${res}.`, 9, res === null ? 'yuck' : 'party');
+            f.add(scene(-1, -1), res === null ? `No window fits under ${k}. Time to switch to the free tier. 😅` : `Best spend within budget: <b>${res}</b>. ☁️`,
+                `return ${res === null ? '-inf' : res}`, 8, res === null ? 'sad' : 'party');
             return f.done(res);
-        },
-        insight: 'Want prefix − old ≤ k as large as possible? Take the SMALLEST old ≥ prefix − k. A sorted list plus binary search does it.',
-        complexity: 'Binary search O(log n) per step. A JS array insert is O(n); a balanced tree gives O(n log n) total.',
-        traps: 'Sliding window does NOT work when there are negative numbers. Do not forget the starting prefix 0.',
-        ask: 'Follow-up (363): fix two rows of a matrix, squash columns into an array, then run this.',
-        quiz: { q: 'Why not a sliding window?', options: ['Negative numbers break it', 'K is too large', 'Arrays are unsorted'], answer: 0 }
+        }
     });
 
-    // ---------- median helpers ----------
     const median = s => (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2);
 
     // ============================================================
     lessons.push({
-        button: 'findMedianStreamBtn', hero: '⚖️', lc: 295,
-        title: 'The Seesaw of Tiny Team vs Giant Team',
-        story: 'Kids arrive one by one. The small half sits on the left, the big half on the right, and the seesaw must stay balanced. Then the median is right at the middle!',
-        inputs: [{ key: 'a', label: 'Arriving numbers', value: '5,15,1,3,8,7', useArray: true }],
+        button: 'findMedianStreamBtn', lc: 295, hero: '⚖️', colors: ['#27272a', '#6d28d9'],
+        title: 'Find Median from Data Stream', mascot: 'Leaderboard Meera',
+        story: 'Contest scores stream in live. After every submission, instantly announce the median score, without re-sorting everything.',
+        inputs: [{ key: 'a', label: 'Score stream', value: '5,15,1,3,8,7', useArray: true }],
+        cards: [
+            ['💡 Intuition', 'Only the two <b>middle</b> values matter. Keep the lower half in a max-heap and the upper half in a min-heap.'],
+            ['🧮 Invariants', 'every low ≤ every high<br><code>len(low) − len(high) ∈ {0, 1}</code>'],
+            ['⏱ Complexity', '<code>addNum</code> <b>O(log n)</b>, <code>findMedian</code> <b>O(1)</b>.<br>Sorted array insert would be O(n).']
+        ],
         code: [
-            '// low = max-heap, high = min-heap',
-            'addNum(x) {',
-            '  low.push(x);',
-            '  high.push(low.pop());  // promote biggest',
-            '  if (high.size() > low.size())',
-            '    low.push(high.pop());  // rebalance',
-            '}',
-            'findMedian() {',
-            '  return low.size() > high.size()',
-            '    ? low.peek() : (low.peek() + high.peek()) / 2;',
-            '}'
+            'class MedianFinder:',
+            '    def __init__(self):',
+            '        self.low, self.high = [], []  # low is negated',
+            '    def addNum(self, x):',
+            '        heappush(self.low, -x)',
+            '        heappush(self.high, -heappop(self.low))',
+            '        if len(self.high) > len(self.low):',
+            '            heappush(self.low, -heappop(self.high))',
+            '    def findMedian(self):',
+            '        if len(self.low) > len(self.high):',
+            '            return -self.low[0]',
+            '        return (-self.low[0] + self.high[0]) / 2'
+        ],
+        predict: { q: 'what is the FINAL median?', of: a => a[a.length - 1] },
+        challenges: [
+            ch('Warm-up', 'Three scores', { a: '1,2,3' }), ch('Sorted input', 'Watch it rebalance', { a: '1,2,3,4,5,6' }),
+            ch('Reverse', 'Largest first', { a: '9,7,5,3,1' }), ch('Twins', 'Duplicates', { a: '4,4,4,2,2' }),
+            ch('Boss fight', 'Wild swings', { a: '10,-10,20,-20,30,-30,0' })
         ],
         run(v) {
-            const a = ints(v.a, 'Arriving numbers', 10);
+            const a = ints(v.a, 'Score stream', 10);
             const f = film();
             const low = [], high = [], out = [];
             const num = (p, q) => p - q;
-            const scene = i => row('Arriving', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '🚸' : '') })
-                + `<div class="fl-seesaw" style="transform:rotate(${Math.max(-5, Math.min(5, (high.length - low.length) * 4))}deg)">`
-                + row('🐜 Small half (top = biggest)', low, { cls: j => (j === low.length - 1 ? 'gold' : 'help'), top: j => (j === low.length - 1 ? '👑' : ''), sub: () => '' })
-                + row('🦣 Big half (top = smallest)', high, { cls: j => (j === 0 ? 'gold' : 'good'), top: j => (j === 0 ? '👑' : ''), sub: () => '' })
-                + '</div>' + meters([['medians so far', out.join(', ') || '—', 'gold']]);
-            f.add(scene(-1), 'Two teams, two captains 👑. We only ever need to peek at the captains.', 0);
+            const scene = i => row('stream', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '👇' : '') })
+                + `<div class="fl-heaps">`
+                + row('low: max-heap (👑 = top)', low, { cls: j => (j === low.length - 1 ? 'gold' : 'blue'), top: j => (j === low.length - 1 ? '👑' : ''), sub: () => '' })
+                + row('high: min-heap (👑 = top)', high, { cls: j => (j === 0 ? 'gold' : 'pink'), top: j => (j === 0 ? '👑' : ''), sub: () => '' })
+                + '</div>' + meters([['medians', out.join(', ') || '—', 'gold']]);
+            f.add(scene(-1), 'Two teams, two captains. I only ever look at the captains 👑.', 'low = [], high = []', 2);
             a.forEach((x, i) => {
                 low.push(x); low.sort(num);
-                f.add(scene(i), `${x} joins the small team first. No questions asked.`, 2);
+                f.add(scene(i), `New score <b>${x}</b> enters the lower half first, no questions asked.`, `push ${x} → low`, 4);
                 const up = low.pop(); high.push(up); high.sort(num);
-                f.add(scene(i), `The small team’s biggest kid (${up}) gets promoted across. 🛫`, 3, 'yay');
+                f.add(scene(i), `The biggest of the lower half (<b>${up}</b>) gets promoted. Ordering guaranteed. 📈`, `move max(low) = ${up} → high`, 5, 'happy');
                 if (high.length > low.length) {
                     const down = high.shift(); low.push(down); low.sort(num);
-                    f.add(scene(i), `WOBBLE! 😵 Big team is heavier, so its smallest kid (${down}) slides back.`, [4, 5], 'yuck');
+                    f.add(scene(i), `Upper half got too crowded, so <b>${down}</b> is sent back down.`, `move min(high) = ${down} → low`, [6, 7], 'sad');
                 }
-                const m = low.length > high.length ? low[low.length - 1] : (low[low.length - 1] + high[0]) / 2;
+                const odd = low.length > high.length;
+                const m = odd ? low[low.length - 1] : (low[low.length - 1] + high[0]) / 2;
                 out.push(m);
-                f.add(scene(i), `Balanced! Median = ${m} 🎯`, [8, 9], 'yay');
+                f.add(scene(i), `Balanced! Current median: <b>${m}</b> 🎯`, odd ? `median = top(low) = ${m}` : `median = (${low[low.length - 1]} + ${high[0]}) / 2 = ${m}`, odd ? [9, 10] : [11], 'happy');
             });
-            f.add(scene(-1), `🎉 Medians after each arrival: ${out.join(', ')}`, 9, 'party');
+            f.add(scene(-1), `Stream over. Medians announced: <b>${out.join(', ')}</b>`, `final median = ${out[out.length - 1]}`, 11, 'party');
             return f.done(out);
-        },
-        insight: 'You never need the whole list sorted, only the two middle values. Two heaps keep them on top.',
-        complexity: 'addNum O(log n) · findMedian O(1) · Space O(n)',
-        traps: 'JavaScript has no built-in heap: ask the interviewer whether you may assume one. The animation shows heaps as sorted rows.',
-        ask: 'Follow-up: "All numbers are 0–100?" Use a count array of size 101.',
-        quiz: { q: 'Which structure holds the small half?', options: ['Min-heap', 'Max-heap', 'Stack'], answer: 1 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'slidingWindowMedianBtn', hero: '🕶️', lc: 480,
-        title: 'Bouncer Bruno’s K-Seat Night Club',
-        story: 'The club has exactly K seats. A new guest enters, the oldest guest is kicked out, and Bruno keeps everyone seated by height to announce the middle one.',
-        inputs: [{ key: 'a', label: 'Guest queue', value: '1,3,-1,-3,5,3,6,7', useArray: true }, { key: 'k', label: 'Seats K', value: '3' }],
+        button: 'slidingWindowMedianBtn', lc: 480, hero: '📡', colors: ['#111827', '#0d9488'],
+        title: 'Sliding Window Median', mascot: 'Signal Engineer Sid',
+        story: 'A noisy sensor spikes randomly. Clean it with a median filter: report the median of every window of K readings.',
+        inputs: [{ key: 'a', label: 'Readings', value: '1,3,-1,-3,5,3,6,7', useArray: true }, { key: 'k', label: 'Window K', value: '3' }],
+        cards: [
+            ['💡 Intuition', 'Keep the window <b>sorted</b>. Each slide removes one value and inserts one value.'],
+            ['🧮 Median index', '<code>(w[(k−1)//2] + w[k//2]) / 2</code><br>One formula for odd and even K.'],
+            ['⏱ Complexity', 'This version O(n·k). Optimal: two heaps with <b>lazy deletion</b>, O(n log k).']
+        ],
         code: [
-            'const win = [], out = [];     // win stays sorted',
-            'for (let i = 0; i < a.length; i++) {',
-            '  if (i >= k)',
-            '    win.splice(lowerBound(win, a[i - k]), 1);',
-            '  win.splice(lowerBound(win, a[i]), 0, a[i]);',
-            '  if (i >= k - 1)',
-            '    out.push((win[(k-1) >> 1] + win[k >> 1]) / 2);',
-            '}',
-            'return out;'
+            'def medianSlidingWindow(a, k):',
+            '    win, out = [], []',
+            '    for i, x in enumerate(a):',
+            '        if i >= k:',
+            '            win.pop(bisect_left(win, a[i - k]))',
+            '        insort(win, x)',
+            '        if i >= k - 1:',
+            '            out.append((win[(k-1)//2] + win[k//2]) / 2)',
+            '    return out'
+        ],
+        predict: { q: 'what is the LAST window’s median?', of: a => a[a.length - 1] },
+        challenges: [
+            ch('Warm-up', 'Classic', { a: '1,3,-1,-3,5,3,6,7', k: '3' }), ch('Even K', 'Average two', { a: '1,4,2,3', k: '4' }),
+            ch('Spike ⚡', 'Outlier vanishes', { a: '2,2,99,2,2', k: '3' }), ch('K = 1', 'No filtering', { a: '5,1,4', k: '1' }),
+            ch('Boss fight', 'Wide window', { a: '9,1,8,2,7,3,6,4,5,0', k: '5' })
         ],
         run(v) {
-            const a = ints(v.a, 'Guest queue', 10), k = int(v.k, 'Seats K', 1, a.length);
+            const a = ints(v.a, 'Readings', 10), k = int(v.k, 'Window K', 1, a.length);
             const f = film();
             const win = [], out = [];
-            const scene = i => row('Queue', a, {
-                cls: j => (j === i ? 'now' : j > i - k && j < i ? 'good' : j <= i - k ? 'dim' : ''),
-                top: j => (j === i ? '🕶️' : '')
-            }) + row(`Club, sorted (${k} seats)`, win, {
-                cls: j => (win.length === k && (j === (k - 1) >> 1 || j === k >> 1) ? 'gold' : 'help'),
-                top: j => (win.length === k && (j === (k - 1) >> 1 || j === k >> 1) ? '⭐' : ''), sub: () => ''
-            }) + meters([['medians', out.join(', ') || '—', 'gold']]);
-            f.add(scene(-1), 'The club is empty. Bruno cracks his knuckles. 💪', 0);
+            const mid = j => win.length === k && (j === (k - 1) >> 1 || j === k >> 1);
+            const scene = i => row('readings', a, { cls: j => (j === i ? 'now' : j > i - k && j < i ? 'good' : j <= i - k ? 'dim' : ''), top: j => (j === i ? '👇' : '') })
+                + row(`window, sorted (k = ${k})`, win, { cls: j => (mid(j) ? 'gold' : 'blue'), top: j => (mid(j) ? '⭐' : ''), sub: j => j })
+                + meters([['output', out.join(', ') || '—', 'gold']]);
+            f.add(scene(-1), 'Sensor booting. Noise incoming, filter armed. 🛰️', 'win = [], out = []', 1);
             a.forEach((x, i) => {
                 if (i >= k) {
                     const old = a[i - k];
                     win.splice(win.indexOf(old), 1);
-                    f.add(scene(i), `"Your time is up, ${old}!" 👢 Out the door.`, [2, 3], 'yuck');
+                    f.add(scene(i), `Reading <b>${old}</b> is stale. Out it goes, like last semester’s notes. 🗑️`, `binary search and remove ${old}`, [3, 4], 'sad');
                 }
                 const at = win.findIndex(w => w >= x);
                 win.splice(at < 0 ? win.length : at, 0, x);
-                f.add(scene(i), `${x} squeezes into the right seat, keeping the order.`, 4, 'yay');
+                f.add(scene(i), `<b>${x}</b> slots into its sorted position.`, `insort(${x})`, 5, 'happy');
                 if (i >= k - 1) {
                     out.push(median(win));
-                    f.add(scene(i), `🎤 "Tonight’s median is ${out[out.length - 1]}!"`, [5, 6]);
+                    f.add(scene(i), 'Window full: read the middle. Spikes hide at the edges and get ignored. 😎', `median = (${win[(k - 1) >> 1]} + ${win[k >> 1]}) / 2 = ${out[out.length - 1]}`, [6, 7]);
                 }
             });
-            f.add(scene(a.length), `🎉 Medians of every window: ${out.join(', ')}`, 8, 'party');
+            f.add(scene(a.length), `Signal cleaned: <b>${out.join(', ')}</b>`, `return ${out.length} medians`, 8, 'party');
             return f.done(out);
-        },
-        insight: 'Keep the window sorted: remove the leaver and insert the newcomer by binary search, then read the middle.',
-        complexity: 'This version O(n·k). Optimal: two heaps with lazy deletion, O(n log k).',
-        traps: 'Even K needs the average of two middles. Sorting the window from scratch each time costs O(n·k log k).',
-        ask: 'Say the simple solution first, then offer the two-heap upgrade.',
-        quiz: { q: 'n numbers and window k give how many medians?', options: ['n', 'n − k', 'n − k + 1'], answer: 2 }
+        }
     });
 
     // ============================================================
-    const cacheDefaults = 'put 1 A; put 2 B; get 1; put 3 C; get 2; put 4 D; get 1; get 3; get 4';
+    const getAnswers = a => (a.length ? a[a.length - 1] : 'none');
+    const opsRow = (ops, i) => row('operations', ops.map(o => (o.put ? `put ${o.k} ${o.v}` : `get ${o.k}`)), { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), sub: () => '' });
 
     lessons.push({
-        button: 'lruCacheBtn', hero: '🧊', lc: 146,
-        title: 'The Tiny Fridge of Forgotten Leftovers',
-        story: 'The fridge has few shelves. Whatever you touched LEAST RECENTLY has grown fur, so it gets thrown out when new food arrives.',
-        inputs: [{ key: 'c', label: 'Shelves', value: '2' }, { key: 'o', label: 'Operations', value: cacheDefaults }],
+        button: 'lruCacheBtn', lc: 146, hero: '🧠', colors: ['#450a0a', '#c2410c'],
+        title: 'LRU Cache', mascot: 'Tab-Hoarder Teja',
+        story: 'Your 4 GB RAM laptop can keep only a few browser tabs alive. When a new one opens, the tab you have not touched for the longest gets killed.',
+        inputs: [{ key: 'c', label: 'Capacity', value: '2' }, { key: 'o', label: 'Operations', value: 'put 1 A; put 2 B; get 1; put 3 C; get 2; put 4 D; get 1; get 3; get 4' }],
+        cards: [
+            ['💡 Intuition', 'Every use moves a key to the <b>most recent</b> end. Evict from the other end.'],
+            ['🧮 Data structures', '<b>HashMap + doubly linked list</b>.<br>Python’s <code>OrderedDict</code> is exactly that.'],
+            ['⏱ Complexity', '<code>get</code> and <code>put</code> both <b>O(1)</b>. Space O(capacity).']
+        ],
         code: [
-            'get(key) {',
-            '  if (!map.has(key)) return -1;',
-            '  const v = map.get(key);',
-            '  map.delete(key); map.set(key, v);   // now freshest',
-            '  return v;',
-            '}',
-            'put(key, value) {',
-            '  map.delete(key);',
-            '  map.set(key, value);',
-            '  if (map.size > capacity)',
-            '    map.delete(map.keys().next().value); // oldest',
-            '}'
+            'class LRUCache:',
+            '    def __init__(self, cap):',
+            '        self.cap, self.d = cap, OrderedDict()',
+            '    def get(self, k):',
+            '        if k not in self.d: return -1',
+            '        self.d.move_to_end(k)',
+            '        return self.d[k]',
+            '    def put(self, k, v):',
+            '        self.d[k] = v',
+            '        self.d.move_to_end(k)',
+            '        if len(self.d) > self.cap:',
+            '            self.d.popitem(last=False)'
+        ],
+        predict: { q: 'what does the LAST get return?', of: getAnswers, text: true },
+        challenges: [
+            ch('Warm-up', 'LeetCode sample', { c: '2', o: 'put 1 1; put 2 2; get 1; put 3 3; get 2; put 4 4; get 1; get 3; get 4' }),
+            ch('Update', 'put refreshes too', { c: '2', o: 'put 1 A; put 2 B; put 1 Z; put 3 C; get 2; get 1' }),
+            ch('Size 1', 'Brutal', { c: '1', o: 'put 1 A; put 2 B; get 1; get 2' }),
+            ch('get saves', 'A read protects', { c: '2', o: 'put 1 A; put 2 B; get 1; put 3 C; get 1' }),
+            ch('Boss fight', 'Three slots', { c: '3', o: 'put 1 A; put 2 B; put 3 C; get 1; put 4 D; get 2; get 3; put 5 E; get 1; get 4' })
         ],
         run(v) {
-            const cap = int(v.c, 'Shelves', 1, 5), ops = cacheOps(v.o);
+            const cap = int(v.c, 'Capacity', 1, 5), ops = cacheOps(v.o);
             const f = film();
             const map = new Map(), out = [];
             const scene = (i, key) => {
                 const keys = [...map.keys()];
-                return row('Operations', ops.map(o => (o.put ? `put ${o.k} ${o.v}` : `get ${o.k}`)), { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), sub: () => '' })
-                    + row('Fridge: 🤮 oldest ← → freshest 😍', keys.map(k => `${k}:${map.get(k)}`), {
-                        cls: j => (keys[j] === key ? 'gold' : 'help'), top: j => (j === 0 ? '🕸️' : j === keys.length - 1 ? '✨' : ''), sub: () => ''
-                    }) + meters([['get answers', out.join(', ') || '—', 'gold']]);
+                return opsRow(ops, i) + row('cache: least recent ← → most recent', keys.map(k => `${k}:${map.get(k)}`), {
+                    cls: j => (keys[j] === key ? 'gold' : j === 0 ? 'pink' : 'blue'), top: j => (j === 0 ? '💀' : j === keys.length - 1 ? '🔥' : ''), sub: () => ''
+                }) + meters([['get results', out.join(', ') || '—', 'gold']]);
             };
-            f.add(scene(-1), `An empty fridge with ${cap} shelf/shelves.`, []);
+            f.add(scene(-1), `RAM allows <b>${cap}</b> tab(s). Chrome is already sweating. 🥵`, `capacity = ${cap}`, 2);
             ops.forEach((o, i) => {
                 if (o.put) {
                     map.delete(o.k); map.set(o.k, o.v);
-                    f.add(scene(i, o.k), `Stash ${o.k}:${o.v} at the FRESH end. 🥡`, [6, 7, 8], 'yay');
+                    f.add(scene(i, o.k), `Tab <b>${o.k}</b> opened or updated. It is now the hottest one. 🔥`, `d[${o.k}] = ${o.v}; move_to_end(${o.k})`, [8, 9], 'happy');
                     if (map.size > cap) {
                         const old = map.keys().next().value;
-                        f.add(scene(i, old), `Too full! ${old} is the mouldiest…`, 9, 'yuck');
+                        f.add(scene(i, old), `Out of memory! Tab <b>${old}</b> has been ignored the longest…`, `len = ${map.size} > ${cap}`, 10, 'think');
                         map.delete(old);
-                        f.add(scene(i), `YEET! 🗑️ ${old} flies into the bin.`, 10, 'yuck');
+                        f.add(scene(i), `Killed tab ${old}. “Aw, snap!” 💥`, `popitem(last=False) removes ${old}`, 11, 'sad');
                     }
                 } else if (map.has(o.k)) {
                     const val = map.get(o.k);
                     map.delete(o.k); map.set(o.k, val);
                     out.push(val);
-                    f.add(scene(i, o.k), `Found ${o.k}! Sniffed it, so it counts as fresh again and moves to the end. 👃`, [2, 3, 4], 'yay');
+                    f.add(scene(i, o.k), `Cache <b>hit</b>. Reading a tab also makes it recent again. 👀`, `get(${o.k}) = ${val}`, [5, 6], 'happy');
                 } else {
                     out.push(-1);
-                    f.add(scene(i), `${o.k}? Not here. Return −1. 😢`, 1, 'yuck');
+                    f.add(scene(i), `Cache <b>miss</b>. Tab ${o.k} is gone, reload it yourself.`, `get(${o.k}) = -1`, 4, 'sad');
                 }
             });
-            f.add(scene(-1), `🎉 Fridge night over. get answers: ${out.join(', ') || 'none'}`, [], 'party');
+            f.add(scene(-1), `Session over. get results: <b>${out.join(', ') || 'none'}</b>`, 'every operation was O(1)', [], 'party');
             return f.done(out);
-        },
-        insight: 'Hash map for O(1) lookup, ordered list for recency. A JS Map keeps insertion order, so delete + set moves a key to the end.',
-        complexity: 'get and put O(1) · Space O(capacity)',
-        traps: 'Interviewers often ban the Map-order shortcut: be ready to write a doubly linked list plus hash map. get also refreshes recency.',
-        ask: 'Follow-up: thread safety, or expiry times for entries.',
-        quiz: { q: 'Which operations make a key "fresh"?', options: ['Only put', 'Only get', 'Both get and put'], answer: 2 }
+        }
     });
 
     // ============================================================
     lessons.push({
-        button: 'lfuCacheBtn', from: { c: 'lfuCapacityInput' }, hero: '🏆', lc: 460,
-        title: 'The Brutal Popularity Contest',
-        story: 'The club can only hold a few members. The LEAST popular one gets voted off. In a tie, whoever has been ignored the longest goes.',
-        inputs: [{ key: 'c', label: 'Seats', value: '2' }, { key: 'o', label: 'Operations', value: 'put 1 A; put 2 B; get 1; put 3 C; get 2; get 3; put 4 D; get 1; get 3; get 4' }],
+        button: 'lfuCacheBtn', from: { c: 'lfuCapacityInput' }, lc: 460, hero: '🎧', colors: ['#1e1b4b', '#a21caf'],
+        title: 'LFU Cache', mascot: 'DJ Divya',
+        story: 'Your offline playlist has limited slots. The song played the LEAST often is deleted; on a tie, the one not played for the longest.',
+        inputs: [{ key: 'c', label: 'Capacity', value: '2' }, { key: 'o', label: 'Operations', value: 'put 1 A; put 2 B; get 1; put 3 C; get 2; get 3; put 4 D; get 1; get 3; get 4' }],
+        cards: [
+            ['💡 Intuition', 'Group keys by <b>use count</b> and remember the smallest count. Eviction then needs no search.'],
+            ['🧮 Data structures', '<code>val</code>, <code>freq</code> maps, plus <code>group[f]</code> = ordered set of keys used f times, and <code>low</code>.'],
+            ['⏱ Complexity', '<code>get</code> and <code>put</code> <b>O(1)</b>.<br>A heap solution is O(log n).']
+        ],
         code: [
-            '// val: key->value, freq: key->uses',
-            '// group: uses->keys (oldest first), min = lowest uses',
-            'touch(k) {  move k from group[f] to group[f+1];',
-            '  if (group[f] is empty && min === f) min++; }',
-            'get(k) { if (!val.has(k)) return -1;',
-            '  touch(k); return val.get(k); }',
-            'put(k, v) {',
-            '  if (val.has(k)) { val.set(k, v); touch(k); return; }',
-            '  if (val.size === capacity)',
-            '    evict oldest key of group[min];',
-            '  val.set(k, v); freq.set(k, 1); group[1].add(k); min = 1;',
-            '}'
+            'class LFUCache:',
+            '    def __init__(self, cap):',
+            '        self.cap, self.low = cap, 0',
+            '        self.val, self.freq = {}, {}',
+            '        self.group = defaultdict(OrderedDict)',
+            '    def touch(self, k):',
+            '        f = self.freq[k]; del self.group[f][k]',
+            '        self.freq[k] = f+1; self.group[f+1][k] = None',
+            '        if not self.group[f] and self.low == f: self.low += 1',
+            '    def get(self, k):',
+            '        if k not in self.val: return -1',
+            '        self.touch(k); return self.val[k]',
+            '    def put(self, k, v):',
+            '        if k in self.val:',
+            '            self.val[k] = v; self.touch(k); return',
+            '        if len(self.val) == self.cap:',
+            '            old, _ = self.group[self.low].popitem(last=False)',
+            '            del self.val[old], self.freq[old]',
+            '        self.val[k] = v; self.freq[k] = 1',
+            '        self.group[1][k] = None; self.low = 1'
+        ],
+        predict: { q: 'what does the LAST get return?', of: getAnswers, text: true },
+        challenges: [
+            ch('Warm-up', 'LeetCode sample', { c: '2', o: 'put 1 1; put 2 2; get 1; put 3 3; get 2; get 3; put 4 4; get 1; get 3; get 4' }),
+            ch('Tie break', 'Oldest loses', { c: '2', o: 'put 1 A; put 2 B; put 3 C; get 1; get 2' }),
+            ch('Superstar', 'Popular survives', { c: '2', o: 'put 1 A; get 1; get 1; put 2 B; put 3 C; get 1; get 2' }),
+            ch('Update', 'put counts as use', { c: '2', o: 'put 1 A; put 2 B; put 1 Z; put 3 C; get 1; get 2' }),
+            ch('Boss fight', 'Three slots', { c: '3', o: 'put 1 A; put 2 B; put 3 C; get 1; get 2; put 4 D; get 3; get 4; put 5 E; get 1; get 4' })
         ],
         run(v) {
-            const cap = int(v.c, 'Seats', 1, 5), ops = cacheOps(v.o);
+            const cap = int(v.c, 'Capacity', 1, 5), ops = cacheOps(v.o);
             const f = film();
             const val = new Map(), freq = new Map(), group = {}, out = [];
             let min = 0;
@@ -658,43 +747,55 @@
             };
             const scene = (i, key) => {
                 const levels = Object.keys(group).map(Number).filter(n => group[n].size).sort((x, y) => x - y);
-                return row('Operations', ops.map(o => (o.put ? `put ${o.k} ${o.v}` : `get ${o.k}`)), { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), sub: () => '' })
-                    + (levels.length ? levels.map(n => {
-                        const keys = [...group[n]];
-                        return row(`Popularity ${n} ${'⭐'.repeat(Math.min(n, 5))}`, keys.map(k => `${k}:${val.get(k)}`), {
-                            cls: j => (keys[j] === key ? 'gold' : n === min ? 'bad' : 'help'), top: j => (n === min && j === 0 ? '🎯' : ''), sub: () => ''
-                        });
-                    }).join('') : row('Club', [])) + meters([['min popularity', min || '—'], ['get answers', out.join(', ') || '—', 'gold']]);
+                return opsRow(ops, i) + (levels.length ? levels.map(n => {
+                    const keys = [...group[n]];
+                    return row(`group[${n}]: played ${n} time(s)`, keys.map(k => `${k}:${val.get(k)}`), {
+                        cls: j => (keys[j] === key ? 'gold' : n === min ? 'pink' : 'blue'), top: j => (n === min && j === 0 ? '💀' : ''), sub: () => ''
+                    });
+                }).join('') : row('cache', [])) + meters([['low (min plays)', min || '—', 'pink'], ['get results', out.join(', ') || '—', 'gold']]);
             };
-            f.add(scene(-1), `Doors open. ${cap} seat(s). The 🎯 marks who is in danger.`, [0, 1]);
+            f.add(scene(-1), `<b>${cap}</b> offline slot(s). The 💀 marks who gets deleted next.`, `capacity = ${cap}, low = 0`, [2, 3, 4]);
             ops.forEach((o, i) => {
                 if (val.has(o.k)) {
                     if (o.put) val.set(o.k, o.v); else out.push(val.get(o.k));
                     touch(o.k);
-                    f.add(scene(i, o.k), `${o.k} gets attention and climbs a popularity level! 📈`, o.put ? [7, 2] : [4, 5, 2], 'yay');
+                    f.add(scene(i, o.k), `Song <b>${o.k}</b> got another play and moves up a group. 📈`,
+                        o.put ? `put(${o.k}, ${o.v}) → freq = ${freq.get(o.k)}` : `get(${o.k}) = ${val.get(o.k)} → freq = ${freq.get(o.k)}`, o.put ? [14, 6, 7, 8] : [11, 6, 7, 8], 'happy');
                 } else if (!o.put) {
                     out.push(-1);
-                    f.add(scene(i), `Who is ${o.k}? Never heard of them. −1 🙄`, 4, 'yuck');
+                    f.add(scene(i), `Song ${o.k}? Not downloaded. Buffering forever… 🌀`, `get(${o.k}) = -1`, 10, 'sad');
                 } else {
                     if (val.size === cap) {
                         const loser = group[min].values().next().value;
-                        f.add(scene(i, loser), `Club is full. ${loser} is the least popular (and oldest in the tie)…`, [8, 9], 'yuck');
+                        f.add(scene(i, loser), `Storage full. Song <b>${loser}</b> is the least played (and oldest in that tie)…`, `evict from group[${min}]`, [15, 16], 'think');
                         group[min].delete(loser); val.delete(loser); freq.delete(loser);
-                        f.add(scene(i), `VOTED OFF THE ISLAND! 🏝️ Bye ${loser}.`, 9, 'yuck');
+                        f.add(scene(i), `Deleted ${loser}. No farewell playlist. 🫡`, `del val[${loser}], freq[${loser}]`, 17, 'sad');
                     }
                     val.set(o.k, o.v); freq.set(o.k, 1); join(o.k, 1); min = 1;
-                    f.add(scene(i, o.k), `Newbie ${o.k} joins at popularity 1, so min resets to 1.`, 10, 'yay');
+                    f.add(scene(i, o.k), `New song <b>${o.k}</b> starts with 1 play, so <code>low</code> resets to 1.`, `group[1] += ${o.k}, low = 1`, [18, 19], 'happy');
                 }
             });
-            f.add(scene(-1), `🎉 Contest over. get answers: ${out.join(', ') || 'none'}`, [], 'party');
+            f.add(scene(-1), `Party over. get results: <b>${out.join(', ') || 'none'}</b>`, 'every operation was O(1)', [], 'party');
             return f.done(out);
-        },
-        insight: 'Group keys by use count and remember the minimum count. Then eviction never needs a search.',
-        complexity: 'get and put O(1) · Space O(capacity)',
-        traps: 'Ties are broken by least recently used. A new key ALWAYS resets min to 1. put on an existing key also counts as a use.',
-        ask: 'Interviewers want you to compare LRU and LFU: recency versus frequency.',
-        quiz: { q: 'After inserting a brand-new key, min becomes…', options: ['0', '1', 'unchanged'], answer: 1 }
+        }
     });
+
+    // Interview talking points: [traps, follow-up]
+    const talk = {
+        1186: ['All negative: the answer is the largest element, never 0. Update <code>used</code> before <code>keep</code>.', '“Delete up to k elements?” Keep k+1 states.'],
+        646: ['Sorting by start fails: [1,10] blocks [2,3] and [4,5]. The test is a &gt; end, not ≥.', '“Minimum intervals to remove?” LeetCode 435, same greedy.'],
+        62: ['Plain recursion is exponential. Say so, then memoise.', 'Obstacles (LeetCode 63): a blocked cell holds 0.'],
+        413: ['Slices are contiguous with length ≥ 3. Reset run to 0, not 1.', 'Arithmetic <i>subsequences</i> (LeetCode 446): a map per index, O(n²).'],
+        416: ['Forgetting the odd-total exit, and looping forwards (that allows reuse).', '“Minimum difference between the two halves?” Largest reachable s ≤ total/2.'],
+        494: ['A 0 doubles the count: +0 and −0 are different assignments.', 'Count subsets with sum (total + target) / 2.'],
+        139: ['Greedy longest-word-first fails on "cars" with [car, ca, rs].', '“Return every sentence” (LeetCode 140): DFS + memo.'],
+        363: ['Negative numbers break sliding window. Do not forget prefix 0.', 'Full 363: fix two rows, compress columns, run this.'],
+        295: ['Python has only a min-heap, so negate for the max-heap.', '“All values in 0..100?” Use a count array.'],
+        480: ['Even k needs the mean of two middles. Re-sorting each window costs O(n·k log k).', 'State this solution, then upgrade to two heaps with lazy deletion.'],
+        146: ['<code>get</code> also refreshes recency. Interviewers may ban OrderedDict: be ready to code the linked list.', 'Thread safety and TTL expiry.'],
+        460: ['A new key always resets low to 1. put on an existing key counts as a use.', '“LRU vs LFU?” Recency versus frequency.']
+    };
+    lessons.forEach(l => { [l.traps, l.ask] = talk[l.lc]; });
 
     window.FunLessons = { lessons, esc };
 })();
