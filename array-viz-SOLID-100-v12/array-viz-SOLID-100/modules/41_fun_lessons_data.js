@@ -149,7 +149,7 @@
             f.add(scene(-1), `🎉 Froggo’s longest chain has ${count} pad(s)!`, 8, 'party');
             return f.done(count);
         },
-        insight: 'This is interval scheduling: greedily take the pair that ENDS first. It beats the O(n²) DP the visualizer above teaches, so mention both.',
+        insight: 'This is interval scheduling: greedily take the pair that ENDS first. It beats the O(n²) DP the original visualizer teaches, so mention both.',
         complexity: 'Time O(n log n) for the sort · Space O(1) extra',
         traps: 'Sorting by START fails: [1,10] would block [2,3] and [4,5]. The test is a > end, not a >= end.',
         ask: 'Follow-up: "Minimum pairs to remove so none overlap?" That is LeetCode 435, the same greedy.',
@@ -299,7 +299,7 @@
 
     // ============================================================
     lessons.push({
-        button: 'targetSumBtn', hero: '🧙', lc: 494,
+        button: 'targetSumBtn', from: { t: 'targetSumInput' }, hero: '🧙', lc: 494,
         title: 'The Indecisive Wizard of Plus and Minus',
         story: 'Wizard Wobbles must stick a + or a − on EVERY number. How many spell combinations land exactly on the target?',
         inputs: [{ key: 'a', label: 'Numbers', value: '1,1,1,1,1', useArray: true }, { key: 't', label: 'Target', value: '3' }],
@@ -401,7 +401,7 @@
 
     // ============================================================
     lessons.push({
-        button: 'maxRectangleBtn', hero: '🛗', lc: 363,
+        button: 'maxRectangleBtn', from: { k: 'maxRectangleSum' }, hero: '🛗', lc: 363,
         title: 'The Grumpy Elevator With a Weight Limit',
         story: 'Pick neighbouring passengers. Their total weight must be as BIG as possible but never above K, or the elevator screams. (This is the 1-D heart of LeetCode 363.)',
         inputs: [{ key: 'a', label: 'Weights', value: '2,-1,4,3,-2', useArray: true }, { key: 'k', label: 'Limit K', value: '6' }],
@@ -627,7 +627,7 @@
 
     // ============================================================
     lessons.push({
-        button: 'lfuCacheBtn', hero: '🏆', lc: 460,
+        button: 'lfuCacheBtn', from: { c: 'lfuCapacityInput' }, hero: '🏆', lc: 460,
         title: 'The Brutal Popularity Contest',
         story: 'The club can only hold a few members. The LEAST popular one gets voted off. In a tie, whoever has been ignored the longest goes.',
         inputs: [{ key: 'c', label: 'Seats', value: '2' }, { key: 'o', label: 'Operations', value: 'put 1 A; put 2 B; get 1; put 3 C; get 2; get 3; put 4 D; get 1; get 3; get 4' }],

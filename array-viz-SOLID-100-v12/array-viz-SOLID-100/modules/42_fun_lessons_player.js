@@ -1,7 +1,7 @@
 // ================================================================
 // MODULE: FUN LESSONS (player)
-// Adds a "cartoon" button under each LeetCode Problem-IV topic and
-// plays the frames produced by 41_fun_lessons_data.js
+// Clicking a LeetCode Problem-IV button plays the frames produced by
+// 41_fun_lessons_data.js
 // ================================================================
 (function () {
     const { lessons, esc } = window.FunLessons;
@@ -34,6 +34,7 @@
             <button type="button" class="fl-x" aria-label="Close">✖</button>
             <h4>${lesson.hero} ${esc(lesson.title)} <span class="fl-tag">LeetCode ${lesson.lc}</span></h4>
             <p class="fl-story">${esc(lesson.story)}</p>
+            <button type="button" class="fl-btn fl-go">🚀 Skip to the visualizer</button>
             <form class="fl-inputs">
                 ${lesson.inputs.map(i => `<label>${esc(i.label)}<input name="${i.key}" value="${esc(i.value)}" autocomplete="off"></label>`).join('')}
                 <button type="submit" class="fl-btn">🎬 Run my input</button>
@@ -73,6 +74,10 @@
         </div>`;
 
         const $ = s => overlay.querySelector(s);
+        Object.entries(lesson.from || {}).forEach(([key, id]) => {
+            const typed = document.getElementById(id)?.value.trim();
+            if (typed) $(`[name="${key}"]`).value = typed;
+        });
         const lines = overlay.querySelectorAll('.fl-code code');
         const playBtn = $('[data-act="play"]');
         let frames = [], at = 0, timer = null;
@@ -126,6 +131,10 @@
 
         overlay.addEventListener('click', e => {
             if (e.target === overlay || e.target.closest('.fl-x')) return close();
+            if (e.target.closest('.fl-go')) {
+                close();
+                return runOriginal(opener);
+            }
             const quiz = e.target.closest('[data-quiz]');
             if (quiz) {
                 const right = +quiz.dataset.quiz === lesson.quiz.answer;
@@ -166,21 +175,25 @@
         $('.fl-x').focus({ preventScroll: true });
     }
 
-    lessons.forEach(lesson => {
-        const button = document.getElementById(lesson.button);
-        if (!button) return;
-        const row = button.closest('.input-group') || button;
-        let holder = row.nextElementSibling;
-        if (!holder || !holder.classList.contains('fl-open')) {
-            holder = el('div', 'fl-open');
-            row.after(holder);
+    // Clicking a problem button plays its cartoon first. "Skip to the
+    // visualizer" then lets the button do its original job.
+    let passThrough = false;
+    window.addEventListener('click', event => {
+        if (passThrough) return;
+        const button = event.target.closest('button');
+        const lesson = button && lessons.find(l => l.button === button.id);
+        if (!lesson) return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        open(lesson, button);
+    }, true);
+
+    function runOriginal(button) {
+        passThrough = true;
+        try {
+            button.click();
+        } finally {
+            passThrough = false;
         }
-        const name = button.textContent.trim();
-        const shared = row.querySelectorAll('button').length > 1;
-        const cartoon = el('button', 'fl-launch', `🎪 Cartoon lesson${shared ? ': ' + esc(name) : ''} ${lesson.hero}`);
-        cartoon.type = 'button';
-        cartoon.setAttribute('aria-label', 'Cartoon lesson: ' + name);
-        cartoon.addEventListener('click', () => open(lesson, cartoon));
-        holder.appendChild(cartoon);
-    });
+    }
 })();

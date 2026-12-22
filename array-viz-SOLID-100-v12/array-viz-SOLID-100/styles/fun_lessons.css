@@ -1,11 +1,4 @@
 /* Cartoon lessons (LeetCode Problem-IV) */
-.fl-open { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
-.fl-launch {
-    border: 2px dashed #7b2ff7; border-radius: 999px; background: #fff7d6; color: #4a148c;
-    font-weight: 700; font-size: .85rem; padding: .3rem .8rem; cursor: pointer;
-}
-.fl-launch:hover { animation: fl-wiggle .5s; background: #ffe27a; }
-
 /* The two median buttons used to overlap */
 #findMedianStreamBtn, #slidingWindowMedianBtn { border-radius: 999px !important; margin: 0 0 .4rem 0 !important; }
 
@@ -29,6 +22,7 @@
 .fl-inputs input { border: 2px solid #b39ddb; border-radius: 10px; padding: .3rem .6rem; font-family: monospace; min-width: 0; }
 .fl-btn { border: 0; border-radius: 999px; background: #7b2ff7; color: #fff; font-weight: 700; padding: .35rem .9rem; cursor: pointer; }
 .fl-btn.alt { background: #e9defc; color: #4a148c; }
+.fl-go { background: #2e7d32; margin-top: .2rem; margin-bottom: .6rem; }
 .fl-error { color: #c62828; font-weight: 700; margin: .3rem 0; min-height: 1em; }
 
 .fl-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
@@ -101,7 +95,7 @@
 @keyframes fl-fall { to { top: 105%; transform: rotate(540deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-    .fl-overlay *, .fl-launch:hover { animation: none !important; transition: none !important; }
+    .fl-overlay * { animation: none !important; transition: none !important; }
     .fl-confetti { display: none; }
 }
 

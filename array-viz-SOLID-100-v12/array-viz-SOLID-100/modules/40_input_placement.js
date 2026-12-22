@@ -45,7 +45,7 @@
 
     document.addEventListener('click', event => {
         const button = event.target.closest('button');
-        if (!button || button.closest('.modal, [data-bs-toggle], .fl-overlay, .fl-open')) return;
+        if (!button || button.closest('.modal, [data-bs-toggle], .fl-overlay')) return;
 
         const main = document.getElementById('arrayContainer');
         const hadFields = !!main?.querySelector(FIELDS);
