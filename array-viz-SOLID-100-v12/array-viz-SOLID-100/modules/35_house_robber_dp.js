@@ -1379,9 +1379,11 @@ function handleConfirmPairCount() {
     pairInputs.forEach(input => {
         input.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') {
-                const nextInput = input.nextElementSibling;
-                if (nextInput && nextInput.classList.contains('pair-input')) {
+                const nextInput = pairInputs[Number(input.dataset.index) + 1];
+                if (nextInput) {
                     nextInput.focus();
+                } else {
+                    performPairChainBtn.click();
                 }
             }
         });
@@ -1445,9 +1447,11 @@ function handleConfirmPairCount() {
     pairInputs.forEach(input => {
         input.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') {
-                const nextInput = input.nextElementSibling;
-                if (nextInput && nextInput.classList.contains('pair-input')) {
+                const nextInput = pairInputs[Number(input.dataset.index) + 1];
+                if (nextInput) {
                     nextInput.focus();
+                } else {
+                    performPairChainBtn.click();
                 }
             }
         });
@@ -1475,7 +1479,7 @@ function handlePerformPairChain() {
         }
         
         // Parse pair input (format: [a,b]) - UPDATED TO ACCEPT NEGATIVE NUMBERS
-        const match = input.match(/\[(-?\d+)\s*,\s*(-?\d+)\]/);
+        const match = input.match(/^\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]$/);
         if (!match) {
             _notify.show(`Invalid format for pair ${i + 1}. Use format [a, b] where a and b can be negative (e.g., [-1,2] or [1,2])`, 'danger');
             pairInputs[i].focus();
@@ -1598,7 +1602,7 @@ function renderPairs(pairs) {
         pairElement.dataset.index = index;
         pairElement.innerHTML = `
             <div class="pair-value">[${pair[0]}, ${pair[1]}]</div>
-            <div class="pair-index">Pair ${index}</div>
+            <div class="pair-index">Pair ${index + 1}</div>
         `;
         container.appendChild(pairElement);
     });
@@ -1652,7 +1656,7 @@ function performPairChainAlgorithm() {
         // Initialize DP table
         const n = pairs.length;
         const dp = new Array(n).fill(1);
-        const chains = new Array(n).fill([]);
+        const chains = pairs.map(p => [p]);
         
         // Initialize table display
         dpTableBody.innerHTML = '';
@@ -1713,12 +1717,10 @@ function performPairChainAlgorithm() {
             maxChainLength.textContent = maxLength;
             
             // Show longest chain
-            showLongestChain(pairs, dp, maxIndex);
+            showLongestChain(chains[maxIndex]);
             
             // Auto-return after 20 seconds
-            setTimeout(() => {
-                returnToOriginalAfterPairChain();
-            }, 20000);
+            pairChainReturnTimer = setTimeout(returnToOriginalAfterPairChain, 20000);
             
             continueButton.style.display = 'block';
             continueButton.addEventListener('click', returnToOriginalAfterPairChain);
@@ -1862,21 +1864,9 @@ function performPairChainAlgorithm() {
 }
 
 // NEW: Show Longest Chain Visualization
-function showLongestChain(pairs, dp, maxIndex) {
+function showLongestChain(chain) {
     const chainVisualizationContainer = document.getElementById('chainVisualizationContainer');
     const longestChainContainer = document.getElementById('longestChainContainer');
-    
-    // Find the longest chain by backtracking
-    let maxLength = Math.max(...dp);
-    let chain = [];
-    
-    // Backtrack to find the chain
-    for (let i = maxIndex; i >= 0 && maxLength > 0; i--) {
-        if (dp[i] === maxLength) {
-            chain.unshift(pairs[i]);
-            maxLength--;
-        }
-    }
     
     // Show the visualization container
     chainVisualizationContainer.style.display = 'block';
@@ -1912,7 +1902,12 @@ function showLongestChain(pairs, dp, maxIndex) {
 }
 
 // NEW: Return to Original after Pair Chain
+let pairChainReturnTimer = null;
 function returnToOriginalAfterPairChain() {
+    clearTimeout(pairChainReturnTimer);
+    if (!isPairChainRunning) return;
+    isPairChainRunning = false;
+    
     // Reset to original array
     myArray = [...originalArrayForPairChain];
     originalArrayForPairChain = [];

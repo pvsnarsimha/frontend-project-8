@@ -585,7 +585,7 @@ class LRUCache {
     
     // Update visualization
     updateVisualization() {
-        this._render.refresh();
+        this.renderArray();
         this.renderHashMap();
         this.updateStats();
     }
