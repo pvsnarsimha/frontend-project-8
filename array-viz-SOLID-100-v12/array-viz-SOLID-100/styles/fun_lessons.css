@@ -146,3 +146,28 @@
 /* Coin Change code panel */
 .cc-code { background: #0f172a; border-radius: 12px; padding: 10px 0; margin: 10px 0; font: 12.5px 'JetBrains Mono', 'Courier New', monospace; color: #e2e8f0; overflow-x: auto; text-align: left; }
 .cc-code .ln { padding: 2px 14px; white-space: pre; border-left: 4px solid transparent; }
+
+/* LRU / LFU diagram: HashMap pointing into doubly linked lists */
+.dg-wrap { overflow-x: auto; }
+.dg { display: block; margin: 0 auto; width: 100%; min-width: 520px; font-family: 'JetBrains Mono', 'Courier New', monospace; }
+.dg text { fill: #e0e7ff; text-anchor: middle; font-weight: 800; font-size: 15px; }
+.dg .dg-small { font-size: 10px; fill: #a5b4fc; font-weight: 700; }
+.dg .dg-title, .dg .dg-row { text-anchor: start; font-size: 12px; fill: #a5b4fc; }
+.dg .dg-row.min { fill: #f9a8d4; }
+.dg-node rect { fill: #312e81; stroke: #6366f1; stroke-width: 2; }
+.dg-node.end rect { fill: #0f172a; stroke-dasharray: 5 3; }
+.dg-node.hot rect { fill: #854d0e; stroke: #facc15; stroke-width: 3; }
+.dg-node.doomed rect { fill: #881337; stroke: #fb7185; stroke-width: 3; }
+.dg-node.loose rect { stroke-dasharray: 6 4; }
+.dg-key rect { fill: #1e1b4b; stroke: #4338ca; stroke-width: 2; }
+.dg-key.lit rect { stroke: #facc15; stroke-width: 3; }
+.dg-next { stroke: #22d3ee; stroke-width: 2.5; fill: none; }
+.dg-prev { stroke: #c084fc; stroke-width: 2.5; fill: none; }
+.dg-map { stroke: #fde68a; stroke-width: 1.5; fill: none; opacity: .4; }
+.dg-map.lit { stroke-width: 3; opacity: 1; }
+.dg-legend { display: flex; justify-content: center; gap: 16px; font-size: 11px; font-weight: 700; margin-top: 4px; }
+.dg-legend .n { color: #22d3ee; } .dg-legend .p { color: #c084fc; } .dg-legend .m { color: #fde68a; }
+.dg-diff { margin-top: 10px; padding: 8px 12px; border: 2px dashed #4ade80; border-radius: 10px; font: 700 12.5px 'JetBrains Mono', monospace; color: #e0e7ff; overflow-wrap: anywhere; }
+.dg-diff b { display: inline-block; min-width: 56px; color: #86efac; }
+.fl-code { max-height: 540px; overflow: auto; }
+.fl-log h6 { margin: 2px 0 4px; font-size: 12.5px; font-weight: 800; color: #9a3412; }

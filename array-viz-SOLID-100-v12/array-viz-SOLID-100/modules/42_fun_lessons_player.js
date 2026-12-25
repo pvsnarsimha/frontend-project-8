@@ -64,6 +64,7 @@
             <button type="button" class="fl-btn p" data-act="play">▶ Play</button>
             <button type="button" class="fl-btn s" data-act="next">⏭ Step</button>
             <button type="button" class="fl-btn o" data-act="back">⏮ Back</button>
+            <button type="button" class="fl-btn o" data-act="nextop" hidden>⏩ Next operation</button>
             <div class="fl-speed">${[0.5, 1, 2, 4].map(s => `<button type="button" data-speed="${s}" class="${s === 1 ? 'on' : ''}">${s}×</button>`).join('')}</div>
             <button type="button" class="fl-btn o" data-act="classic">🧪 Classic visualizer</button>
             <button type="button" class="fl-btn o" data-act="return">↩ Return to Array</button>
@@ -171,6 +172,11 @@
             $('.fl-count').textContent = `Step ${at + 1} / ${frames.length}`;
             $('.fl-progress div').style.width = ((at + 1) / frames.length) * 100 + '%';
             lines.forEach((line, i) => line.classList.toggle('on', frame.line.includes(i)));
+            // Long listings scroll inside their own panel to the executing line
+            const panel = $('.fl-code'), current = lines[frame.line[0]];
+            if (current && panel.scrollHeight > panel.clientHeight) {
+                panel.scrollTop += current.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientHeight / 3;
+            }
 
             const log = $('.fl-log');
             while (shown > at) { log.lastElementChild.remove(); shown--; }
@@ -185,6 +191,11 @@
                 const body = document.createElement('pre');
                 body.textContent = step.detail;
                 item.append(head, body);
+                if (step.op && step.op !== frames[shown - 1]?.op) {
+                    const title = document.createElement('h6');
+                    title.textContent = step.op;
+                    item.prepend(title);
+                }
                 log.appendChild(item);
             }
             log.scrollTop = log.scrollHeight;
@@ -212,6 +223,7 @@
                 const result = lesson.run(next);
                 stop();
                 ({ frames, answer } = result);
+                $('[data-act="nextop"]').hidden = !frames.some(f => f.opEnd);
                 $('.fl-error').textContent = '';
                 $('.fl-final').hidden = true;
                 $('.fl-log').innerHTML = '';
@@ -265,6 +277,11 @@
             const act = e.target.closest('[data-act]')?.dataset.act;
             if (act === 'play') return timer ? stop() : play();
             if (act === 'next' || act === 'back') { stop(); return show(at + (act === 'next' ? 1 : -1)); }
+            if (act === 'nextop') {
+                stop();
+                const end = frames.findIndex((f, i) => i > at && f.opEnd);
+                return show(end < 0 ? frames.length - 1 : end);
+            }
             if (act === 'lock') {
                 const value = $('.fl-guess-in').value.trim();
                 if (!value) return void ($('.fl-guess-msg').textContent = 'Type a prediction first.');
