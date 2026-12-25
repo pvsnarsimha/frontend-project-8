@@ -19,7 +19,25 @@ var _render = { refresh:()=>_rs&&_rs.refresh(), statsOnly:()=>_rs&&_rs.statsOnly
 // ─────────────────────────────────────────────────────────────
 
 
+// Each run gets a number; timers left over from an older run do nothing
+let __ccGen = 0;
+const __CC_CODE = [
+    'def coinChange(coins, amount):',
+    '    dp = [[inf] * (amount + 1) for _ in range(len(coins) + 1)]',
+    '    for row in dp: row[0] = 0',
+    '    for i, coin in enumerate(coins, 1):',
+    '        for j in range(1, amount + 1):',
+    '            if coin > j:',
+    '                dp[i][j] = dp[i-1][j]',
+    '            else:',
+    '                dp[i][j] = min(dp[i-1][j], 1 + dp[i][j-coin])',
+    '    return dp[-1][amount] if dp[-1][amount] < inf else -1'
+];
+function __ccLine(k) { document.querySelectorAll('.cc-code .ln').forEach((l, x) => l.classList.toggle('on', x === k)); }
+
 function handleCoinChange() {
+    // Asking again starts over with a fresh input
+    if (isCoinChangeRunning) returnToOriginalAfterCoinChange();
     if (isCoinChangeRunning) {
         _notify.warning('Coin change operation is already in progress');
         return;
@@ -202,6 +220,8 @@ function showCoinChangeVisualization() {
             <p class="mb-0" id="coinChangeExplanation">Initializing DP table...</p>
         </div>
         
+        <div class="cc-code">${__CC_CODE.map(l => `<div class="ln">${l.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`).join('')}</div>
+
         <!-- Scrollable table container - constrained to visualization area only -->
         <div class="dp-table-wrapper" style="border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-dark); margin: 10px 0;">
             <div class="dp-table-scroll-container" style="overflow-x: auto; overflow-y: auto; max-height: 450px; position: relative;">
@@ -218,7 +238,7 @@ function showCoinChangeVisualization() {
             </div>
         </div>
         
-        <div class="algorithm-steps mt-3" id="coinChangeStepsContainer" style="max-height: 200px; overflow-y: auto;">
+        <div class="algorithm-steps mt-3" id="coinChangeStepsContainer" style="max-height: 340px; overflow-y: auto;">
             <h6 class="text-center">Coin Change Steps</h6>
             <div class="steps-container" id="coinChangeSteps"></div>
         </div>
@@ -343,7 +363,9 @@ function setupScrollableTable() {
 }
 // NEW: Perform DP Calculation with Normal Animation Speed
 function performDPCalculation(dp, n, amount) {
-    const explanation = document.getElementById('coinChangeExplanation');
+    const gen = ++__ccGen;
+    const setTimeout = (fn, ms) => window.setTimeout(() => { if (gen === __ccGen) fn(); }, ms);
+const explanation = document.getElementById('coinChangeExplanation');
     const stepsContainer = document.getElementById('coinChangeSteps');
     const resultDiv = document.getElementById('coinChangeResult');
     const minCoinsValue = document.getElementById('minCoinsValue');
@@ -387,7 +409,9 @@ function performDPCalculation(dp, n, amount) {
         • Coin values: [${coinDenominations.join(', ')}]
         • DP table size: ${n+1} rows × ${amount+1} columns`, 'info', false);
     
+    __ccLine(1);
     setTimeout(() => {
+        __ccLine(2);
         // Highlight the first cell (0,0)
         const firstCell = document.getElementById(`cell-0-0`);
         if (firstCell) {
@@ -409,7 +433,7 @@ function performDPCalculation(dp, n, amount) {
                         cell.textContent = '∞';
                         cell.classList.add('dp-cell-initial');
                         
-                        if (j === 1 || j === amount || j % Math.ceil(amount/10) === 0) {
+                        {
                             addDetailedStep(`init-${j}`, 'Initialization', `Setting DP[0][${j}] = ∞
                             • With 0 coins, it's impossible to make amount ${j}
                             • Represented as infinity (∞)`, 'info', false);
@@ -438,6 +462,7 @@ function performDPCalculation(dp, n, amount) {
             return;
         }
         
+        __ccLine(3);
         const coin = coinDenominations[coinIndex - 1];
         const progress = ((coinIndex - 1) / n * 100).toFixed(1);
         explanation.innerHTML = `Processing coin ${coin} (${coinIndex}/${n} coins) - ${progress}% complete`;
@@ -483,6 +508,7 @@ function performDPCalculation(dp, n, amount) {
         }
         
         // Highlight the cell we're considering
+        __ccLine(amountIndex === 0 ? 2 : coin > amountIndex ? 6 : 8);
         cell.classList.add('dp-cell-considering');
         
         // Use normal delay for each cell
@@ -497,7 +523,7 @@ function performDPCalculation(dp, n, amount) {
                 cell.classList.add('dp-cell-updated');
                 
                 // Only add step for amount 0 occasionally
-                if (coinIndex === 1 || coinIndex === n) {
+                {
                     addDetailedStep(`cell-${coinIndex}-0`, `Base Case - Amount 0`, `DP[${coinIndex}][0] = 0
                     • 0 coins needed to make amount 0
                     • This holds true regardless of which coins we have`, 'info', true);
@@ -515,14 +541,15 @@ function performDPCalculation(dp, n, amount) {
                 const displayValue = prevValue === Infinity ? '∞' : prevValue;
                 cell.textContent = displayValue;
                 cell.classList.remove('dp-cell-considering');
-                
+                explanation.textContent = `coin ${coin} > amount ${amountIndex}: dp[${coinIndex}][${amountIndex}] = dp[${coinIndex - 1}][${amountIndex}] = ${displayValue}`;
+
                 const prevCell = document.getElementById(`cell-${coinIndex - 1}-${amountIndex}`);
                 if (prevCell) {
                     prevCell.classList.add('dp-cell-updated');
                 }
                 
                 // Add step for significant amounts (less frequent)
-                if (amountIndex === amount || amountIndex % 20 === 0 || (coinIndex === 1 && amountIndex % 10 === 0)) {
+                {
                     const explanationText = `For amount ${amountIndex} with coin ${coin}:
                     • Coin value ${coin} > Amount ${amountIndex}, so we CANNOT use this coin
                     • Therefore, DP[${coinIndex}][${amountIndex}] = DP[${coinIndex-1}][${amountIndex}] = ${displayValue}
@@ -558,14 +585,11 @@ function performDPCalculation(dp, n, amount) {
                 
                 const option1Text = option1 === Infinity ? '∞' : option1;
                 const option2Text = option2 === Infinity ? '∞' : option2;
+                explanation.textContent = `dp[${coinIndex}][${amountIndex}] = min(dp[${coinIndex - 1}][${amountIndex}], 1 + dp[${coinIndex}][${amountIndex - coin}]) = min(${option1Text}, ${option2Text}) = ${displayValue}`;
                 const chosenOption = minValue === option1 ? "Option 1 (Don't use coin)" : "Option 2 (Use coin)";
                 
                 // Add step for important amounts (reduced frequency for better performance)
-                const shouldAddStep = amountIndex === amount || 
-                                     (amountIndex % 25 === 0 && coinIndex > 1) || 
-                                     coinIndex === 1 && amountIndex % 15 === 0 ||
-                                     coinIndex === n && amountIndex % 20 === 0 ||
-                                     (minValue !== Infinity && minValue <= 3 && amountIndex === amount);
+                const shouldAddStep = true; // every cell, so no calculation is skipped
                 
                 if (shouldAddStep) {
                     const explanationText = `For amount ${amountIndex} with coin ${coin}:
@@ -597,6 +621,7 @@ function performDPCalculation(dp, n, amount) {
     }
     
     function findCoinCombination(dp, n, amount) {
+        __ccLine(9);
         const minCoins = dp[n][amount];
         
         if (minCoins === Infinity) {
@@ -719,10 +744,6 @@ function performDPCalculation(dp, n, amount) {
         if (continueButton) {
             continueButton.style.display = 'block';
             
-            setTimeout(() => {
-                returnToOriginalAfterCoinChange();
-            }, 60000); // Increased to 60 seconds to allow reading
-            
             continueButton.addEventListener('click', returnToOriginalAfterCoinChange);
         }
     }
@@ -749,19 +770,21 @@ function performDPCalculation(dp, n, amount) {
             </div>
         `;
         
+        // Follow the newest step, unless the reader has scrolled up
+        const scroller = document.getElementById('coinChangeStepsContainer');
+        const follow = scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 40;
         stepsContainer.appendChild(stepDiv);
-        
+        if (follow) scroller.scrollTop = scroller.scrollHeight;
+
         // Update step counter
         stepCount++;
         const stepCountSpan = document.getElementById('stepCount');
         if (stepCountSpan) stepCountSpan.textContent = stepCount;
         
-        // DO NOT auto-scroll - let user scroll manually
-        
-        // Limit number of steps to prevent performance issues
+// Limit number of steps to prevent performance issues
         const steps = stepsContainer.children;
-        if (steps.length > 150) {
-            const stepsToRemove = steps.length - 130;
+        if (steps.length > 700) {
+            const stepsToRemove = steps.length - 650;
             for (let i = 2; i < 2 + stepsToRemove; i++) {
                 if (steps[i] && steps[i].id !== 'step-counter') {
                     steps[i].remove();
@@ -889,7 +912,8 @@ function highlightCoinInDisplay(coin) {
 
 // NEW: Return to Original after Coin Change
 function returnToOriginalAfterCoinChange() {
-    myArray = [...originalArrayForCoinChange];
+    __ccGen++;
+myArray = [...originalArrayForCoinChange];
     originalArrayForCoinChange = [];
     
     const mainContainer = document.getElementById('arrayContainer');
@@ -951,15 +975,9 @@ function handleDecodeWays() {
         return;
     }
     
-    if (isDecodeWaysRunning) {
-        _notify.warning('Decode Ways algorithm is already running');
-        return;
-    }
-    
+    // Asking again starts over with the new input (and a new prediction)
+    if (!isDecodeWaysRunning) originalArrayForDecodeWays = [...myArray];
     isDecodeWaysRunning = true;
-    
-    // Store original array
-    originalArrayForDecodeWays = [...myArray];
     
     // Show decode ways visualization
     showDecodeWaysVisualization(input);
@@ -1181,6 +1199,7 @@ function generateExampleDecodings(input, cap) {
 function showDecodeWaysVisualization(input) {
     __dwStyles();
     __dw.input = input; __dw.mode = 'play'; __dw.waiter = null; __dw.running = false; __dw.guess = null;
+    __dw.gen = (__dw.gen || 0) + 1; __dw.finished = false;
     const n = input.length;
     const c = document.createElement('div');
     c.className = 'decode-container dw';
@@ -1277,6 +1296,7 @@ function showDecodeWaysVisualization(input) {
         __dwSay(`Bold guess: <b>${v}</b>! Let's see if you're spy material… 🕶️`, 'think');
     });
     __dw.el('dwPlay').addEventListener('click', () => {
+        if (__dw.finished) return showDecodeWaysVisualization(input); // replay, prediction unlocked
         __dw.mode = 'play';
         if (__dw.waiter) { const w = __dw.waiter; __dw.waiter = null; __dw.el('dwNext').classList.remove('glow'); w(); }
         if (!__dw.running) performDecodeWaysAlgorithm(input);
@@ -1314,6 +1334,11 @@ function performMainDecodeAlgorithm() {}
 async function performDecodeWaysAlgorithm(input) {
     if (__dw.running) return;
     __dw.running = true;
+    const gen = __dw.gen;
+    const current = () => { if (gen !== __dw.gen) throw 'replaced'; };
+    const gate = async ms => { await __dw.gate(ms); current(); };
+    const sleep = async ms => { await __dw.sleep(ms); current(); };
+    const fly = async (...args) => { await __dwFly(...args); current(); };
     const pb = __dw.el('dwPlay'); if (pb) pb.textContent = '▶ Decoding…';
     const lock = __dw.el('dwLock'); if (lock && __dw.guess === null) { lock.disabled = true; __dw.el('dwGuess').disabled = true; __dw.el('dwGuessMsg').textContent = 'No guess this time — next mission, try predicting! 😉'; }
     const s = input, n = s.length;
@@ -1321,7 +1346,7 @@ async function performDecodeWaysAlgorithm(input) {
     const sum = () => __dw.el('dwSum');
     try {
         __dwLine(3); __dwLog('dp[0] = 1 — the empty message decodes one way (do nothing!)', 'y');
-        await __dw.gate(900);
+        await gate(900);
         for (let i = 1; i <= n; i++) {
             __dwClear();
             __dwLine(4);
@@ -1329,7 +1354,7 @@ async function performDecodeWaysAlgorithm(input) {
             for (let k = 0; k < i - 1; k++) __dw.el('dwD' + k).classList.add('done');
             __dwSay(`Cracking the first <b>${i}</b> digit${i > 1 ? 's' : ''}: "<b>${s.slice(0, i)}</b>". Which bites end at s[${i - 1}]? 🧐`, 'think');
             sum().innerHTML = `dp[${i}] = <span class="c">?</span> + <span class="m">?</span>`;
-            await __dw.gate(800);
+            await gate(800);
 
             // 1-digit bite
             __dwLine(5);
@@ -1340,18 +1365,18 @@ async function performDecodeWaysAlgorithm(input) {
                 __dw.el('dwD' + (i - 1)).classList.add('one');
                 __dwPopOn(i - 1, 'g', `🍬 ${d1} → ${getLetter(+d1)}`);
                 __dwLit([+d1]);
-                await __dw.gate(700);
+                await gate(700);
                 __dwLine(6);
                 __dw.el('dwC' + (i - 1)).classList.add('src1');
                 one = dp[i - 1];
-                await __dwFly(i - 1, i, one, '#22d3ee');
-                __dwLog(`🍬 "${d1}" → <b>${getLetter(+d1)}</b>: every way for dp[${i - 1}] gets a ${getLetter(+d1)} stuck on the end → <b>+${one}</b>`, 'c');
+                await fly(i - 1, i, one, '#22d3ee');
+                __dwLog(`🍬 "${d1}" → <b>${getLetter(+d1)}</b>: every way for dp[${i - 1}] gets a ${getLetter(+d1)} stuck on the end → <b>+${one}</b><br><code>dp[${i}] = 0 + dp[${i - 1}] = 0 + ${one} = ${one}</code>`, 'c');
             } else {
                 __dw.el('dwD' + (i - 1)).classList.add('bad');
                 __dwPopOn(i - 1, 'r', '💣 0 alone? BOOM');
                 __dwSay('A lonely <b>0</b>! There is no letter #0… 💣 No single bite here!', 'sad');
-                __dwLog(`💣 s[${i - 1}] = "0" can't be a letter by itself → +0`, 'r');
-                await __dw.gate(900);
+                __dwLog(`💣 s[${i - 1}] = "0" can't be a letter by itself → +0<br><code>dp[${i}] stays 0</code>`, 'r');
+                await gate(900);
             }
             sum().innerHTML = `dp[${i}] = <span class="c">${one}</span> + <span class="m">?</span>`;
 
@@ -1360,29 +1385,30 @@ async function performDecodeWaysAlgorithm(input) {
             if (i >= 2) {
                 const pair = s.slice(i - 2, i), pv = +pair;
                 __dw.el('dwD' + (i - 2)).classList.remove('done');
-                await __dw.sleep(250);
+                await sleep(250);
                 document.querySelectorAll('.dw-pop').forEach(p => p.remove());
                 if (pair >= '10' && pair <= '26') {
                     __dw.el('dwD' + (i - 2)).classList.add('two'); __dw.el('dwD' + (i - 1)).classList.remove('one', 'bad'); __dw.el('dwD' + (i - 1)).classList.add('two');
                     __dwPopOn(i - 2, 'm', `🍔 ${pair} → ${getLetter(pv)}`);
                     __dwLit([pv]);
-                    await __dw.gate(700);
+                    await gate(700);
                     __dwLine(8);
                     __dw.el('dwC' + (i - 2)).classList.add('src2');
                     two = dp[i - 2];
-                    await __dwFly(i - 2, i, two, '#f472b6');
-                    __dwLog(`🍔 "${pair}" → <b>${getLetter(pv)}</b>: every way for dp[${i - 2}] gets a ${getLetter(pv)} → <b>+${two}</b>`, 'm');
+                    await fly(i - 2, i, two, '#f472b6');
+                    __dwLog(`🍔 "${pair}" → <b>${getLetter(pv)}</b>: every way for dp[${i - 2}] gets a ${getLetter(pv)} → <b>+${two}</b><br><code>dp[${i}] = ${one} + dp[${i - 2}] = ${one} + ${two} = ${one + two}</code>`, 'm');
                 } else {
                     __dw.el('dwD' + (i - 2)).classList.add('bad');
                     __dwPopOn(i - 2, 'r', `🚫 "${pair}" isn't 10–26`);
-                    __dwLog(`🚫 "${pair}" is not between 10 and 26 → +0`, 'r');
-                    await __dw.gate(800);
+                    __dwLog(`🚫 "${pair}" is not between 10 and 26 → +0<br><code>dp[${i}] stays ${one}</code>`, 'r');
+                    await gate(800);
                 }
             } else {
-                __dwLog('Only one digit so far — no 2-digit bite possible.', 'y');
+                __dwLog(`Only one digit so far — no 2-digit bite possible.<br><code>dp[1] stays ${one}</code>`, 'y');
             }
 
             dp[i] = one + two;
+            __dwLog(`✅ <code>dp[${i}] = ${one} (1-digit) + ${two} (2-digit) = ${dp[i]}</code>`, 'y');
             __dwSet(i, dp[i]);
             sum().innerHTML = `dp[${i}] = <span class="c">${one}</span> + <span class="m">${two}</span> = <span class="t">${dp[i]}</span>`;
             if (dp[i] === 0) {
@@ -1391,19 +1417,21 @@ async function performDecodeWaysAlgorithm(input) {
             } else {
                 __dwSay(`dp[${i}] = <b>${one}</b> + <b>${two}</b> = <b>${dp[i]}</b> secret message${dp[i] > 1 ? 's' : ''} so far 😎`, 'happy');
             }
-            await __dw.gate(1000);
+            await gate(1000);
         }
         __dwClear(); __dwLine(9);
+        __dwLog(`🏁 <code>return dp[${n}] = ${dp[n]}</code>`, 'y');
         __dw.el('dwC' + n).classList.add('cur');
         __dwFinish(dp[n]);
-    } catch (e) { /* closed mid-way */ }
-    __dw.running = false;
+    } catch (e) { /* closed or replaced mid-way */ }
+    if (gen === __dw.gen) __dw.running = false;
 }
 
 function __dwFinish(ans) {
     const s = __dw.input, fin = __dw.el('dwFinal'); if (!fin) return;
     const pb = __dw.el('dwPlay'), nb = __dw.el('dwNext');
-    if (pb) { pb.textContent = '✔ Cracked'; pb.disabled = true; }
+    __dw.finished = true;
+    if (pb) { pb.textContent = '↺ Try again'; pb.disabled = false; }
     if (nb) nb.disabled = true;
     const ex = generateExampleDecodings(s, 12);
     let verdict = '';

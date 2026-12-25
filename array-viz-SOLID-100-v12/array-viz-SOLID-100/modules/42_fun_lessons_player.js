@@ -140,6 +140,14 @@
             if (mood) face.classList.add(mood);
         }
 
+        // A new input (or a replay) deserves a new prediction
+        function unlock() {
+            guess = null;
+            $('.fl-guess-in').value = '';
+            $('.fl-guess-in').disabled = $('[data-act="lock"]').disabled = false;
+            $('.fl-guess-msg').textContent = 'Predict first. It sticks better that way.';
+        }
+
         function finish() {
             const expected = answerText(lesson.predict.of(answer));
             const right = guess !== null && guess.toLowerCase().replace(/\s/g, '') === expected.toLowerCase();
@@ -170,7 +178,13 @@
                 shown++;
                 const item = document.createElement('div');
                 item.className = frames[shown].mood;
-                item.textContent = `${shown + 1}. ${frames[shown].math}`;
+                const step = frames[shown];
+                const head = document.createElement('b');
+                head.textContent = `Step ${shown + 1}` + (step.line.length
+                    ? ` · line ${step.line.map(l => l + 1).join(', ')}: ${lesson.code[step.line[step.line.length - 1]].trim()}` : '');
+                const body = document.createElement('pre');
+                body.textContent = step.detail;
+                item.append(head, body);
                 log.appendChild(item);
             }
             log.scrollTop = log.scrollHeight;
@@ -180,6 +194,7 @@
         function play() {
             if (at >= frames.length - 1) {
                 $('.fl-final').hidden = true;
+                unlock();
                 show(0);
             }
             $('[data-act="play"]').textContent = '⏸ Pause';
@@ -201,6 +216,7 @@
                 $('.fl-final').hidden = true;
                 $('.fl-log').innerHTML = '';
                 shown = -1;
+                unlock();
                 show(0);
                 return true;
             } catch (error) {

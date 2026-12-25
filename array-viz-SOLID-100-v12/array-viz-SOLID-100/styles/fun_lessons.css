@@ -79,7 +79,7 @@
 .fl-meter.blue { border-color: #22d3ee; }
 .fl-meter.pink { border-color: #f472b6; }
 .fl-meter.gold { border-color: #facc15; }
-.fl-math { margin-top: 12px; min-height: 26px; text-align: center; font: 700 15px 'JetBrains Mono', monospace; color: #fde68a; }
+.fl-math { margin-top: 12px; min-height: 26px; text-align: center; white-space: pre-wrap; font: 700 15px 'JetBrains Mono', monospace; color: #fde68a; }
 .fl-progress { height: 6px; background: #1e1b4b; border-radius: 6px; margin-top: 10px; overflow: hidden; }
 .fl-progress div { height: 100%; background: linear-gradient(90deg, #22d3ee, #f472b6, #facc15); transition: width .3s; }
 
@@ -89,7 +89,9 @@
 .fl-code .ln { padding: 2px 14px; white-space: pre; border-left: 3px solid transparent; transition: background .2s; }
 .fl-code .ln.on { background: rgba(250,204,21,.18); border-left-color: #facc15; }
 .fl-code .k { color: #c084fc; } .fl-code .n { color: #fbbf24; } .fl-code .s { color: #4ade80; } .fl-code .c { color: #64748b; }
-.fl-log { max-height: 300px; overflow-y: auto; }
+.fl-log { max-height: 420px; overflow-y: auto; }
+.fl-log b { display: block; font-size: 11px; color: #6d28d9; overflow-wrap: anywhere; }
+.fl-log pre { margin: 2px 0 0; white-space: pre-wrap; font: inherit; color: #1e293b; }
 .fl-log div { margin-bottom: 6px; padding: 5px 10px; border-left: 4px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
 .fl-log div.happy, .fl-log div.party { border-left-color: #22c55e; background: #f0fdf4; }
 .fl-log div.sad { border-left-color: #ec4899; background: #fdf2f8; }
@@ -134,3 +136,13 @@
 #pairInputGroup #confirmPairCountBtn { width: 100%; margin-top: .5rem; border-radius: 999px; }
 .tab-pane .btn-outline-light { color: #495057 !important; border: 2px solid #6c757d !important; }
 .tab-pane .btn-outline-light:hover { color: #fff !important; background: #6c757d !important; }
+
+/* "Now executing" bar shown inside every Problem-IV animation console */
+.exec-now { display: flex; gap: 10px; align-items: baseline; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; border: 2px solid #facc15; background: #1e1b4b; color: #fde68a; font: 700 13px 'JetBrains Mono', 'Courier New', monospace; text-align: left; }
+.exec-now small { flex: none; font-weight: 800; color: #facc15; }
+.exec-now span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fl-code .ln.on, .dw-code .ln.on, .mc-code .ln.on, .cc-code .ln.on { background: rgba(250,204,21,.3) !important; border-left: 4px solid #facc15 !important; font-weight: 700; }
+
+/* Coin Change code panel */
+.cc-code { background: #0f172a; border-radius: 12px; padding: 10px 0; margin: 10px 0; font: 12.5px 'JetBrains Mono', 'Courier New', monospace; color: #e2e8f0; overflow-x: auto; text-align: left; }
+.cc-code .ln { padding: 2px 14px; white-space: pre; border-left: 4px solid transparent; }

@@ -2594,6 +2594,8 @@ function returnToOriginalAfterMedian() {
 }
 // NEW: Calendar Handler
 function handleCalendar() {
+    // Asking again starts over with fresh events
+    if (isCalendarRunning) returnToOriginalAfterCalendar();
     if (isCalendarRunning) {
         _notify.warning('A calendar operation is already in progress');
         return;
@@ -2884,6 +2886,7 @@ function showCalendarVisualization() {
     isCalendarRunning = true;
     __mcInjectStyles();
     __mc.results = []; __mc.rejected = []; __mc.busy = false; __mc.auto = false;
+    __mc.gen = (__mc.gen || 0) + 1;
 
     const c = document.createElement('div');
     c.className = 'calendar-container mc-wrap';
@@ -2960,6 +2963,10 @@ function showCalendarVisualization() {
           <div id="mcTray" style="display:flex;flex-wrap:wrap;gap:6px;min-height:28px"><span class="mc-empty" style="padding:4px 0">Empty — so far so good!</span></div>
         </div>
       </div>
+      <div class="mc-card" style="margin-bottom:14px">
+        <h6>📡 Step log</h6>
+        <div class="mc-log" id="mcLog" style="max-height:340px;overflow-y:auto"></div>
+      </div>
       <div id="mcFinalSlot"></div>
     `;
 
@@ -3027,7 +3034,25 @@ function __mcSetButtons(disabled) {
 }
 
 // Animate a single book() call
+// One entry in the step log: a heading and the worked calculation
+function __mcLog(title, work) {
+    const log = __mc.el('mcLog'); if (!log) return;
+    const item = document.createElement('div');
+    item.style.cssText = 'margin-bottom:6px;padding:5px 10px;border-left:4px solid #8b5cf6;border-radius:8px;background:#f8fafc;font-size:12px';
+    const head = document.createElement('b');
+    head.style.color = '#6d28d9';
+    head.textContent = title;
+    const body = document.createElement('pre');
+    body.style.cssText = 'margin:2px 0 0;white-space:pre-wrap;font-size:12px;color:#1e293b';
+    body.textContent = work;
+    item.append(head, body);
+    log.appendChild(item);
+    log.scrollTop = log.scrollHeight;
+}
+
 async function __mcBookOne() {
+    const gen = __mc.gen;
+    const pause = async ms => { await __mc.sleep(ms); if (gen !== __mc.gen) throw 'replaced'; };
     const i = currentCalendarStep;
     const [start, end] = calendarEvents[i];
     const incoming = __mc.el('mcIncoming'), track = __mc.el('timelineTrack'), checks = __mc.el('mcChecks');
@@ -3041,19 +3066,20 @@ async function __mcBookOne() {
     blk.classList.add('drop-in');
     incoming.appendChild(blk);
     checks.innerHTML = '';
-    await __mc.sleep(900);
+    __mcLog(`E${i + 1} · line 4: for s, e in self.booked`, `book(${start}, ${end})\nbooked = [${bookedEvents.map(b => `[${b[0]}, ${b[1]})`).join(', ')}]`);
+    await pause(900);
 
     let clash = null;
     if (bookedEvents.length === 0) {
         __mcLine(4);
         checks.innerHTML = '<div class="mc-empty">Calendar is empty — nothing to compare. Free slot! 🎈</div>';
-        await __mc.sleep(800);
+        await pause(800);
     }
     for (const [s, e, bi] of bookedEvents) {
         __mcLine(4);
         const bBlk = __mc.el(`event-${bi}`);
         if (bBlk) bBlk.classList.add('checking');
-        await __mc.sleep(450);
+        await pause(450);
         __mcLine(5);
         const a = start < e, b = end > s, hit = a && b;
         const row = document.createElement('div');
@@ -3063,7 +3089,9 @@ async function __mcBookOne() {
           <span>and ${end} &gt; ${s}</span><span class="mc-chip ${b ? 't' : 'f'}">${b}</span>
           <span class="mc-verdict ${hit ? 'bad' : 'ok'}">${hit ? '💥 CLASH' : '✓ safe'}</span>`;
         checks.appendChild(row);
-        await __mc.sleep(900);
+        __mcLog(`E${i + 1} vs E${bi + 1} · line 5: start < e and end > s`,
+            `${start} < ${e} → ${a}\n${end} > ${s} → ${b}\n${a} and ${b} → ${hit ? 'CLASH' : 'no clash'}`);
+        await pause(900);
         if (bBlk) bBlk.classList.remove('checking');
         if (hit) { clash = [s, e, bi]; if (bBlk) bBlk.classList.add('clash'); break; }
     }
@@ -3072,6 +3100,7 @@ async function __mcBookOne() {
         const [s, e, bi] = clash;
         __mcLine(6);
         const os = Math.max(start, s), oe = Math.min(end, e);
+        __mcLog(`E${i + 1} rejected · line 6: return False`, `overlap = [max(${start}, ${s}), min(${end}, ${e})) = [${os}, ${oe})`);
         const zone = document.createElement('div');
         zone.className = 'mc-overlap'; zone.style.left = os + '%'; zone.style.width = (oe - os) + '%';
         track.appendChild(zone);
@@ -3080,9 +3109,9 @@ async function __mcBookOne() {
         track.appendChild(boom);
         blk.classList.remove('drop-in'); blk.classList.add('reject');
         __mcSay(`Ouch! E${i + 1} bumps into <b>E${bi + 1}</b> on [${os}, ${oe}). Rejected! 😅`, 'sad');
-        await __mc.sleep(1000);
+        await pause(1000);
         blk.classList.add('fly');
-        await __mc.sleep(800);
+        await pause(800);
         zone.remove(); boom.remove();
         const old = __mc.el(`event-${bi}`); if (old) old.classList.remove('clash');
         incoming.innerHTML = '';
@@ -3102,13 +3131,14 @@ async function __mcBookOne() {
         placed.classList.add('land');
         track.appendChild(placed);
         bookedEvents.push([start, end, i]);
+        __mcLog(`E${i + 1} booked · lines 7-8: append, return True`, `booked = [${bookedEvents.map(b => `[${b[0]}, ${b[1]})`).join(', ')}]`);
         __mcConfetti(18);
-        await __mc.sleep(600);
+        await pause(600);
         __mcLine(8);
         __mc.results.push(true);
         __mcSetPill(i, 'ok', 'Booked');
         __mcBump('bookedEventsCount', bookedEvents.length);
-        await __mc.sleep(500);
+        await pause(500);
     }
     currentCalendarStep++;
     __mcUpdateProgress();
@@ -3163,7 +3193,8 @@ function showSortedEvents() {
 
 // NEW: Return to Original after Calendar
 function returnToOriginalAfterCalendar() {
-    // Reset to original array
+    __mc.gen = (__mc.gen || 0) + 1;
+// Reset to original array
     myArray = [...originalArrayBeforeCalendar];
     originalArrayBeforeCalendar = [];
     

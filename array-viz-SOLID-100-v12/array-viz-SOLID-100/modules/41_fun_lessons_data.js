@@ -48,11 +48,14 @@
     // Collects frames: say = mascot's line, math = the computation, line = code line(s)
     function film() {
         const frames = [];
-        const add = (scene, say, math, line, mood) => frames.push({ scene, say, math, line: [].concat(line ?? []), mood: mood || '' });
+        // detail = the full worked calculation for the step log (defaults to math)
+        const add = (scene, say, math, line, mood, detail) => frames.push({ scene, say, math, detail: detail || math, line: [].concat(line ?? []), mood: mood || '' });
         return { frames, add, done: answer => ({ frames, answer }) };
     }
 
     const lessons = [];
+    const list = a => `[${a.join(', ')}]`;
+    const neg = n => (n < 0 ? `(${n})` : `${n}`);
     const ch = (t, h, v) => ({ t, h, v });
 
     // ============================================================
@@ -91,19 +94,21 @@
                 cls: j => (j === i ? 'now ' : j < i ? 'seen ' : '') + (a[j] < 0 ? 'bad' : ''),
                 top: j => (j === i ? '👇' : '')
             }) + meters([['keep (nothing deleted)', keep, 'blue'], ['used (1 deleted)', show(used), 'pink'], ['best', best, 'gold']]);
-            f.add(scene(0), `Week 1 is compulsory: the subarray cannot be empty. So <b>used</b> is impossible for now.`, `keep = best = ${a[0]},  used = −∞`, [1, 2]);
+            f.add(scene(0), `Week 1 is compulsory: the subarray cannot be empty. So <b>used</b> is impossible for now.`, `keep = best = ${a[0]},  used = −∞`, [1, 2], '', `keep = a[0] = ${a[0]}\nbest = a[0] = ${a[0]}\nused = −∞ (nothing deleted yet is impossible)`);
             for (let i = 1; i < a.length; i++) {
                 const x = a[i], oldKeep = keep, extend = used + x;
                 used = Math.max(extend, oldKeep);
                 f.add(scene(i), used === oldKeep
                     ? `Ctrl+Z on <b>${x}</b>! 🧽 Erasing this week is the best use of my one deletion.`
                     : `Deletion already spent earlier, so week <b>${x}</b> has to stay on the record.`,
-                    `used = max(used + x, keep) = max(${show(extend)}, ${oldKeep}) = ${used}`, 4, x < 0 ? 'sad' : '');
+                    `used = max(used + x, keep) = max(${show(extend)}, ${oldKeep}) = ${used}`, 4, x < 0 ? 'sad' : '',
+                    `i = ${i}, x = a[${i}] = ${x}\nused + x = ${show(extend === -Infinity ? -Infinity : extend - x)} + ${neg(x)} = ${show(extend)}\nused = max(${show(extend)}, keep = ${oldKeep}) = ${used}`);
                 keep = Math.max(oldKeep + x, x);
                 f.add(scene(i), oldKeep + x < x
                     ? `My history is pure baggage. <b>Fresh start</b> from ${x}, like a new semester. 🎒`
                     : `Carry the streak forward without deleting anything.`,
-                    `keep = max(keep + x, x) = max(${oldKeep + x}, ${x}) = ${keep}`, 5);
+                    `keep = max(keep + x, x) = max(${oldKeep + x}, ${x}) = ${keep}`, 5, '',
+                    `keep + x = ${oldKeep} + ${neg(x)} = ${oldKeep + x}\nkeep = max(${oldKeep + x}, x = ${x}) = ${keep}`);
                 const old = best;
                 best = Math.max(best, keep, used);
                 f.add(scene(i), best > old ? `New personal best: <b>${best}</b>. Putting that on the résumé! 📄` : `Nothing beats ${best} yet.`,
@@ -153,18 +158,18 @@
                 cls: j => (state[j] || '') + (j === i ? ' now' : ''),
                 top: j => (j === i ? '👇' : state[j] === 'good' ? '✅' : state[j] === 'bad' ? '🚫' : '')
             }) + meters([['free after', end === -Infinity ? '−∞' : end, 'blue'], ['attended', count, 'gold']]);
-            f.add(scene(-1), 'The HR mails arrived in random order. Classic. 📬', `${p.length} slots, unsorted`, 0);
+            f.add(scene(-1), 'The HR mails arrived in random order. Classic. 📬', `${p.length} slots, unsorted`, 0, '', `pairs = ${p.map(list).join(' ')}`);
             p.sort((x, y) => x[1] - y[1]);
-            f.add(scene(-1), 'Sort by <b>END</b> time, not start. Whoever finishes first frees you first!', 'sort(key = end)', 1, 'happy');
+            f.add(scene(-1), 'Sort by <b>END</b> time, not start. Whoever finishes first frees you first!', 'sort(key = end)', 1, 'happy', `ends: ${p.map(x => x[1]).join(' ≤ ')}\nsorted = ${p.map(list).join(' ')}\nend = −∞, count = 0`);
             p.forEach(([a, b], i) => {
                 const was = end === -Infinity ? '−∞' : end;
-                f.add(scene(i), `Next slot: ${a} to ${b}. Am I free by then?`, `is ${a} > ${was} ?`, [3, 4], 'think');
+                f.add(scene(i), `Next slot: ${a} to ${b}. Am I free by then?`, `is ${a} > ${was} ?`, [3, 4], 'think', `pair ${i + 1}: a = ${a}, b = ${b}\ncheck a > end : ${a} > ${was} → ${a > end ? 'True' : 'False'}`);
                 if (a > end) {
                     count++; end = b; state[i] = 'good';
-                    f.add(scene(i), `Attending! 🤝 I am now busy until <b>${b}</b>.`, `count = ${count},  end = ${b}`, [5, 6], 'happy');
+                    f.add(scene(i), `Attending! 🤝 I am now busy until <b>${b}</b>.`, `count = ${count},  end = ${b}`, [5, 6], 'happy', `count = ${count - 1} + 1 = ${count}\nend = b = ${b}`);
                 } else {
                     state[i] = 'bad';
-                    f.add(scene(i), `Clash! I am still in the previous interview. Skip it, no regrets.`, `${a} ≤ ${end} → skip`, 4, 'sad');
+                    f.add(scene(i), `Clash! I am still in the previous interview. Skip it, no regrets.`, `${a} ≤ ${end} → skip`, 4, 'sad', `${a} > ${end} is False\ncount stays ${count}, end stays ${end}`);
                 }
             });
             f.add(scene(-1), `<b>${count}</b> interview(s) in one day. Offer letters loading… 💼`, `return ${count}`, 7, 'party');
@@ -206,12 +211,13 @@
                     i === r && j === c ? '🤖' : i === 0 && j === 0 ? '🍔' : i === m - 1 && j === n - 1 ? '🏠' : ''}<em>${x}</em></span>`).join('')).join('')}</div>`;
             for (let c = 0; c < n; c++) g[0][c] = 1;
             for (let r = 0; r < m; r++) g[r][0] = 1;
-            f.add(scene(-1, -1), 'Base case: along the top row or left column there is no choice at all. Just drive straight.', 'dp = [1] * n', 1);
+            f.add(scene(-1, -1), 'Base case: along the top row or left column there is no choice at all. Just drive straight.', `dp = ${list(g[0])}`, 1, '', `dp = [1] * ${n} = ${list(g[0])}`);
             for (let r = 1; r < m; r++) {
                 for (let c = 1; c < n; c++) {
-                    f.add(scene(r, c), 'How could I have arrived here? Only from <b style="color:#0e7490">above</b> or from the <b style="color:#be185d">left</b>.', `dp[${r}][${c}] = ?`, [2, 3], 'think');
+                    f.add(scene(r, c), 'How could I have arrived here? Only from <b style="color:#0e7490">above</b> or from the <b style="color:#be185d">left</b>.', `dp[${r}][${c}] = ?`, [2, 3], 'think', `r = ${r}, c = ${c}\nabove = dp[${r - 1}][${c}] = ${g[r - 1][c]}\nleft  = dp[${r}][${c - 1}] = ${g[r][c - 1]}`);
                     g[r][c] = g[r - 1][c] + g[r][c - 1];
-                    f.add(scene(r, c), 'Beep! Add them. No route is counted twice because the last move differs.', `dp[${r}][${c}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}`, 4, 'happy');
+                    f.add(scene(r, c), 'Beep! Add them. No route is counted twice because the last move differs.', `dp[${r}][${c}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}`, 4, 'happy',
+                        `dp[${c}] = dp[${c}] + dp[${c - 1}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}\ndp = ${list(g[r].map((x, j) => (j <= c ? x : g[r - 1][j])))}`);
                 }
             }
             f.add(scene(-1, -1), `Food delivered 🍔➡️🏠 by any of <b>${g[m - 1][n - 1]}</b> routes. Still cold, obviously.`, `return ${g[m - 1][n - 1]}`, 5, 'party');
@@ -256,15 +262,17 @@
                 top: j => (j === i ? '🔍' : ''),
                 sub: j => (j ? (a[j] - a[j - 1] >= 0 ? '+' : '') + (a[j] - a[j - 1]) : '·')
             }) + meters([['run (new slices here)', run, 'blue'], ['total', total, 'gold']]);
-            f.add(scene(-1), 'Evidence board ready. Only the <b>differences</b> matter, the values are decoys.', 'run = total = 0', 1);
+            f.add(scene(-1), 'Evidence board ready. Only the <b>differences</b> matter, the values are decoys.', 'run = 0, total = 0', 1);
             for (let i = 2; i < a.length; i++) {
                 const d1 = a[i - 1] - a[i - 2], d2 = a[i] - a[i - 1];
                 if (d1 === d2) {
                     run++; total += run;
-                    f.add(scene(i), `Same difference! The streak grows and <b>${run}</b> new slice(s) end right here. 🧲`, `${d2} == ${d1} → run = ${run}, total = ${total}`, [3, 4, 5], 'happy');
+                    f.add(scene(i), `Same difference! The streak grows and <b>${run}</b> new slice(s) end right here. 🧲`, `${d2} == ${d1} → run = ${run}, total = ${total}`, [3, 4, 5], 'happy',
+                        `i = ${i}\na[${i}] − a[${i - 1}] = ${a[i]} − ${neg(a[i - 1])} = ${d2}\na[${i - 1}] − a[${i - 2}] = ${a[i - 1]} − ${neg(a[i - 2])} = ${d1}\n${d2} == ${d1} → True\nrun = ${run - 1} + 1 = ${run}\ntotal = ${total - run} + ${run} = ${total}`);
                 } else {
                     run = 0;
-                    f.add(scene(i), 'The pattern broke. Streak gone, like attendance after mid-sems. 📉', `${d2} ≠ ${d1} → run = 0`, [6, 7], 'sad');
+                    f.add(scene(i), 'The pattern broke. Streak gone, like attendance after mid-sems. 📉', `${d2} ≠ ${d1} → run = 0`, [6, 7], 'sad',
+                        `i = ${i}\na[${i}] − a[${i - 1}] = ${a[i]} − ${neg(a[i - 1])} = ${d2}\na[${i - 1}] − a[${i - 2}] = ${a[i - 1]} − ${neg(a[i - 2])} = ${d1}\n${d2} == ${d1} → False\nrun = 0, total stays ${total}`);
                 }
             }
             f.add(scene(-1), a.length < 3 ? 'Under 3 elements: no slice can exist. Case closed.' : `Case closed: <b>${total}</b> slice(s).`, `return ${total}`, 8, 'party');
@@ -305,7 +313,7 @@
             const f = film();
             const sum = a.reduce((s, x) => s + x, 0), half = sum / 2;
             if (sum % 2) {
-                f.add(row('bills', a) + meters([['total', sum, 'pink']]), `Total is <b>${sum}</b>, which is odd. No DP needed, only therapy. 🙅`, `${sum} % 2 = 1 → False`, [1, 2], 'sad');
+                f.add(row('bills', a) + meters([['total', sum, 'pink']]), `Total is <b>${sum}</b>, which is odd. No DP needed, only therapy. 🙅`, `${sum} % 2 = 1 → False`, [1, 2], 'sad', `total = ${a.join(' + ')} = ${sum}\n${sum} % 2 = 1 → return False`);
                 return f.done(false);
             }
             if (half > 40) fail('Keep the total at 80 or less so the table fits.');
@@ -315,17 +323,23 @@
                 + row(`can[s]: reachable sums, target ${half}`, can.map((c, s) => s), {
                     cls: s => (hit && hit.includes(s) ? 'gold' : can[s] ? 'good' : 'dim'), top: s => (s === half ? '🎯' : ''), sub: s => (can[s] ? 'T' : 'F')
                 });
-            f.add(scene(-1), `Total ${sum}, so each side needs <b>${half}</b>. Sum 0 is always reachable: pay nothing (dream).`, 'can[0] = True', [3, 4]);
+            f.add(scene(-1), `Total ${sum}, so each side needs <b>${half}</b>. Sum 0 is always reachable: pay nothing (dream).`, 'can[0] = True', [3, 4], '', `total = ${a.join(' + ')} = ${sum}\nhalf = ${sum} // 2 = ${half}\ncan[0] = True, can[1..${half}] = False`);
             a.forEach((x, i) => {
-                const fresh = [];
-                for (let s = half; s >= x; s--) if (can[s - x] && !can[s]) { can[s] = true; fresh.push(s); }
+                const fresh = [], work = [];
+                const tf = b => (b ? 'T' : 'F');
+                for (let s = half; s >= x; s--) {
+                    const before = can[s], from = can[s - x];
+                    work.push(`can[${s}] = can[${s}] or can[${s}−${x}=${s - x}] = ${tf(before)} or ${tf(from)} = ${tf(before || from)}`);
+                    if (from && !before) { can[s] = true; fresh.push(s); }
+                }
                 f.add(scene(i, fresh), fresh.length
                     ? `Bill <b>₹${x}</b> unlocks new sums. Scanning right-to-left so I never pay it twice. 🔓`
                     : `Bill ₹${x} unlocks nothing new.`,
-                    fresh.length ? `new: ${[...fresh].reverse().join(', ')}` : 'no change', [5, 6, 7], fresh.length ? 'happy' : 'think');
+                    fresh.length ? `x = ${x} → newly reachable: ${[...fresh].reverse().join(', ')}` : `x = ${x} → no new sum`, [5, 6, 7], fresh.length ? 'happy' : 'think',
+                    `x = a[${i}] = ${x}\n${work.join('\n') || `${x} > half = ${half}: the loop does not run`}`);
             });
             f.add(scene(-1), can[half] ? `Yes! A group totals <b>${half}</b>. Friendship saved. 🤝` : `No group totals ${half}. Someone is moving out. 🧳`,
-                `return ${can[half] ? 'True' : 'False'}`, 8, can[half] ? 'party' : 'sad');
+                `return ${can[half] ? 'True' : 'False'}`, 8, can[half] ? 'party' : 'sad', `can[${half}] = ${can[half] ? 'True' : 'False'} → return it`);
             return f.done(can[half]);
         }
     });
@@ -371,14 +385,22 @@
             };
             f.add(scene(-1), 'Before any operator there is exactly one empty expression, worth 0.', 'ways = {0: 1}', 1);
             a.forEach((x, i) => {
-                const next = new Map();
-                for (const [s, w] of ways) for (const u of [s + x, s - x]) next.set(u, (next.get(u) || 0) + w);
+                const next = new Map(), work = [];
+                for (const [s, w] of ways) {
+                    for (const [u, sign] of [[s + x, '+'], [s - x, '−']]) {
+                        const had = next.get(u) || 0;
+                        next.set(u, had + w);
+                        work.push(`${s} ${sign} ${x} = ${u} :  ways[${u}] = ${had} + ${w} = ${had + w}`);
+                    }
+                }
                 ways = next;
+                const table = [...ways.keys()].sort((p, q) => p - q).map(k => `${k}: ${ways.get(k)}`).join(', ');
                 f.add(scene(i), `<b>+${x}</b> or <b>−${x}</b>? Why choose! Fork every state, then merge equal sums. 🌌`,
-                    `${2 ** (i + 1)} expressions → only ${ways.size} distinct sum(s)`, [4, 5, 6, 7], 'happy');
+                    `x = ${x} → ways = {${table}}`, [4, 5, 6, 7], 'happy',
+                    `x = a[${i}] = ${x}\n${work.join('\n')}\n${2 ** (i + 1)} expressions, ${ways.size} distinct sum(s)`);
             });
             const res = ways.get(t) || 0;
-            f.add(scene(-1), res ? `<b>${res}</b> expression(s) compile to ${t}. ✨` : `Nothing reaches ${t}. Even the wizard gets "undefined". 🫠`, `return ${res}`, 8, res ? 'party' : 'sad');
+            f.add(scene(-1), res ? `<b>${res}</b> expression(s) compile to ${t}. ✨` : `Nothing reaches ${t}. Even the wizard gets "undefined". 🫠`, `return ${res}`, 8, res ? 'party' : 'sad', `ways.get(${t}, 0) = ${res}`);
             return f.done(res);
         }
     });
@@ -427,14 +449,17 @@
                 + `<div class="fl-words">${words.map(w => `<span class="${end && s.slice(cut, end) === w ? 'hit' : ''}">${esc(w)}</span>`).join('')}</div>`;
             f.add(scene(0, 0), 'The empty string is trivially valid. Every great DP starts by doing nothing.', 'ok[0] = True', 2);
             for (let end = 1; end <= s.length; end++) {
+                const work = [];
                 for (let cut = 0; cut < end; cut++) {
+                    const piece = s.slice(cut, end);
+                    work.push(`cut = ${cut}: ok[${cut}] = ${ok[cut] ? 'T' : 'F'}${ok[cut] ? `, "${piece}" ${dict.has(piece) ? '∈' : '∉'} words` : ' → skip'}`);
                     if (ok[cut] && dict.has(s.slice(cut, end))) {
                         ok[end] = true;
-                        f.add(scene(cut, end), `Match! <b>"${s.slice(cut, end)}"</b> sits on top of an already-valid prefix. ✂️`, `ok[${cut}] and "${s.slice(cut, end)}" ∈ words → ok[${end}] = True`, [5, 6, 7], 'happy');
+                        f.add(scene(cut, end), `Match! <b>"${s.slice(cut, end)}"</b> sits on top of an already-valid prefix. ✂️`, `ok[${cut}] and "${s.slice(cut, end)}" ∈ words → ok[${end}] = True`, [5, 6, 7], 'happy', `end = ${end}\n${work.join('\n')}\nok[${end}] = True, break`);
                         break;
                     }
                 }
-                if (!ok[end]) f.add(scene(0, end), `No valid last word ends at index ${end}. Keep compiling…`, `ok[${end}] = False`, [3, 4], 'think');
+                if (!ok[end]) f.add(scene(0, end), `No valid last word ends at index ${end}. Keep compiling…`, `ok[${end}] = False`, [3, 4], 'think', `end = ${end}\n${work.join('\n')}\nno cut works → ok[${end}] = False`);
             }
             const res = ok[s.length];
             f.add(scene(0, 0), res ? 'Parsed successfully. Spacebar not required. 🎉' : 'Parse error. Blame the dictionary, never the code. 🐛', `return ${res ? 'True' : 'False'}`, 8, res ? 'party' : 'sad');
@@ -478,22 +503,25 @@
             const scene = (i, pick) => row('a[ ]', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '👇' : '') })
                 + row('seen: old prefix sums, sorted', seen, { cls: j => (j === pick ? 'gold' : 'blue'), top: j => (j === pick ? '✂️' : '') })
                 + meters([['prefix', prefix, 'blue'], ['need old ≥', prefix - k, 'pink'], ['best ≤ ' + k, best === -Infinity ? '−∞' : best, 'gold']]);
-            f.add(scene(-1, -1), 'Seed the list with prefix 0, so subarrays starting at day 1 are not forgotten.', 'seen = [0]', 1);
+            f.add(scene(-1, -1), 'Seed the list with prefix 0, so subarrays starting at day 1 are not forgotten.', 'seen = [0]', 1, '', `seen = [0], prefix = 0, best = −∞, k = ${k}`);
             a.forEach((x, i) => {
                 prefix += x;
-                f.add(scene(i, -1), `Day ${i + 1} costs ${x}. Which earlier point should I cut from?`, `prefix = ${prefix}, need old ≥ ${prefix} − ${k} = ${prefix - k}`, [3, 4], 'think');
+                f.add(scene(i, -1), `Day ${i + 1} costs ${x}. Which earlier point should I cut from?`, `prefix = ${prefix}, need old ≥ ${prefix} − ${k} = ${prefix - k}`, [3, 4], 'think',
+                    `x = a[${i}] = ${x}\nprefix = ${prefix - x} + ${neg(x)} = ${prefix}\nneed = prefix − k = ${prefix} − ${neg(k)} = ${prefix - k}\ni = bisect_left(${list(seen)}, ${prefix - k}) = ${seen.filter(p => p < prefix - k).length}`);
                 const j = seen.findIndex(p => p >= prefix - k);
                 if (j >= 0) {
                     const got = prefix - seen[j];
+                    const was = best === -Infinity ? '−∞' : best;
                     best = Math.max(best, got);
                     f.add(scene(i, j), got === k ? `Budget used <b>exactly</b>. Finance is crying happy tears. 🥹` : `Binary search found the ceiling. Valid window!`,
-                        `${prefix} − ${seen[j]} = ${got},  best = ${best}`, [5, 6], 'happy');
+                        `${prefix} − ${seen[j]} = ${got},  best = ${best}`, [5, 6], 'happy',
+                        `seen[${j}] = ${seen[j]}\nsum = prefix − seen[${j}] = ${prefix} − ${neg(seen[j])} = ${got} ≤ ${k}\nbest = max(${was}, ${got}) = ${best}`);
                 } else {
-                    f.add(scene(i, -1), 'Every window ending today blows the budget. 🚨', 'no old prefix is large enough', 5, 'sad');
+                    f.add(scene(i, -1), 'Every window ending today blows the budget. 🚨', 'no old prefix is large enough', 5, 'sad', `i = ${seen.length} = len(seen)\nno prefix ≥ ${prefix - k} → best unchanged`);
                 }
                 seen.push(prefix);
                 seen.sort((p, q) => p - q);
-                f.add(scene(i, -1), 'File this prefix away for future days, keeping the order.', `insort(${prefix})`, 7);
+                f.add(scene(i, -1), 'File this prefix away for future days, keeping the order.', `insort(${prefix})`, 7, '', `insort(seen, ${prefix})\nseen = ${list(seen)}`);
             });
             const res = best === -Infinity ? null : best;
             f.add(scene(-1, -1), res === null ? `No window fits under ${k}. Time to switch to the free tier. 😅` : `Best spend within budget: <b>${res}</b>. ☁️`,
@@ -546,19 +574,21 @@
                 + row('high: min-heap (👑 = top)', high, { cls: j => (j === 0 ? 'gold' : 'pink'), top: j => (j === 0 ? '👑' : ''), sub: () => '' })
                 + '</div>' + meters([['medians', out.join(', ') || '—', 'gold']]);
             f.add(scene(-1), 'Two teams, two captains. I only ever look at the captains 👑.', 'low = [], high = []', 2);
+            const lo = () => list([...low].reverse()), hi = () => list(high);
             a.forEach((x, i) => {
                 low.push(x); low.sort(num);
-                f.add(scene(i), `New score <b>${x}</b> enters the lower half first, no questions asked.`, `push ${x} → low`, 4);
+                f.add(scene(i), `New score <b>${x}</b> enters the lower half first, no questions asked.`, `push ${x} → low`, 4, '', `x = ${x}\nlow  = ${lo()}\nhigh = ${hi()}`);
                 const up = low.pop(); high.push(up); high.sort(num);
-                f.add(scene(i), `The biggest of the lower half (<b>${up}</b>) gets promoted. Ordering guaranteed. 📈`, `move max(low) = ${up} → high`, 5, 'happy');
+                f.add(scene(i), `The biggest of the lower half (<b>${up}</b>) gets promoted. Ordering guaranteed. 📈`, `move max(low) = ${up} → high`, 5, 'happy', `pop max(low) = ${up}, push to high\nlow  = ${lo()}\nhigh = ${hi()}`);
                 if (high.length > low.length) {
                     const down = high.shift(); low.push(down); low.sort(num);
-                    f.add(scene(i), `Upper half got too crowded, so <b>${down}</b> is sent back down.`, `move min(high) = ${down} → low`, [6, 7], 'sad');
+                    f.add(scene(i), `Upper half got too crowded, so <b>${down}</b> is sent back down.`, `move min(high) = ${down} → low`, [6, 7], 'sad', `len(high) = ${high.length + 1} > len(low) = ${low.length - 1}\npop min(high) = ${down}, push to low\nlow  = ${lo()}\nhigh = ${hi()}`);
                 }
                 const odd = low.length > high.length;
                 const m = odd ? low[low.length - 1] : (low[low.length - 1] + high[0]) / 2;
                 out.push(m);
-                f.add(scene(i), `Balanced! Current median: <b>${m}</b> 🎯`, odd ? `median = top(low) = ${m}` : `median = (${low[low.length - 1]} + ${high[0]}) / 2 = ${m}`, odd ? [9, 10] : [11], 'happy');
+                f.add(scene(i), `Balanced! Current median: <b>${m}</b> 🎯`, odd ? `median = top(low) = ${m}` : `median = (${low[low.length - 1]} + ${high[0]}) / 2 = ${m}`, odd ? [9, 10] : [11], 'happy',
+                    `len(low) = ${low.length}, len(high) = ${high.length}\n${odd ? `odd count → median = top(low) = ${m}` : `even count → median = (${low[low.length - 1]} + ${neg(high[0])}) / 2 = ${m}`}`);
             });
             f.add(scene(-1), `Stream over. Medians announced: <b>${out.join(', ')}</b>`, `final median = ${out[out.length - 1]}`, 11, 'party');
             return f.done(out);
@@ -604,16 +634,18 @@
             f.add(scene(-1), 'Sensor booting. Noise incoming, filter armed. 🛰️', 'win = [], out = []', 1);
             a.forEach((x, i) => {
                 if (i >= k) {
-                    const old = a[i - k];
+                    const old = a[i - k], was = list(win);
                     win.splice(win.indexOf(old), 1);
-                    f.add(scene(i), `Reading <b>${old}</b> is stale. Out it goes, like last semester’s notes. 🗑️`, `binary search and remove ${old}`, [3, 4], 'sad');
+                    f.add(scene(i), `Reading <b>${old}</b> is stale. Out it goes, like last semester’s notes. 🗑️`, `remove a[${i - k}] = ${old}`, [3, 4], 'sad', `i − k = ${i} − ${k} = ${i - k}, a[${i - k}] = ${old}\nwin = ${was} → ${list(win)}`);
                 }
+                const had = list(win);
                 const at = win.findIndex(w => w >= x);
                 win.splice(at < 0 ? win.length : at, 0, x);
-                f.add(scene(i), `<b>${x}</b> slots into its sorted position.`, `insort(${x})`, 5, 'happy');
+                f.add(scene(i), `<b>${x}</b> slots into its sorted position.`, `insort(${x})`, 5, 'happy', `i = ${i}, x = a[${i}] = ${x}\nposition = ${at < 0 ? win.length - 1 : at}\nwin = ${had} → ${list(win)}`);
                 if (i >= k - 1) {
                     out.push(median(win));
-                    f.add(scene(i), 'Window full: read the middle. Spikes hide at the edges and get ignored. 😎', `median = (${win[(k - 1) >> 1]} + ${win[k >> 1]}) / 2 = ${out[out.length - 1]}`, [6, 7]);
+                    f.add(scene(i), 'Window full: read the middle. Spikes hide at the edges and get ignored. 😎', `median = (${win[(k - 1) >> 1]} + ${win[k >> 1]}) / 2 = ${out[out.length - 1]}`, [6, 7], '',
+                        `win[(k−1)//2 = ${(k - 1) >> 1}] = ${win[(k - 1) >> 1]}\nwin[k//2 = ${k >> 1}] = ${win[k >> 1]}\nmedian = (${win[(k - 1) >> 1]} + ${neg(win[k >> 1])}) / 2 = ${out[out.length - 1]}\nout = ${list(out)}`);
                 }
             });
             f.add(scene(a.length), `Signal cleaned: <b>${out.join(', ')}</b>`, `return ${out.length} medians`, 8, 'party');
@@ -667,25 +699,27 @@
                     cls: j => (keys[j] === key ? 'gold' : j === 0 ? 'pink' : 'blue'), top: j => (j === 0 ? '💀' : j === keys.length - 1 ? '🔥' : ''), sub: () => ''
                 }) + meters([['get results', out.join(', ') || '—', 'gold']]);
             };
+            const dictText = () => `{${[...map].map(([k, x]) => `${k}: ${x}`).join(', ')}}`;
             f.add(scene(-1), `RAM allows <b>${cap}</b> tab(s). Chrome is already sweating. 🥵`, `capacity = ${cap}`, 2);
             ops.forEach((o, i) => {
+                const before = dictText();
                 if (o.put) {
                     map.delete(o.k); map.set(o.k, o.v);
-                    f.add(scene(i, o.k), `Tab <b>${o.k}</b> opened or updated. It is now the hottest one. 🔥`, `d[${o.k}] = ${o.v}; move_to_end(${o.k})`, [8, 9], 'happy');
+                    f.add(scene(i, o.k), `Tab <b>${o.k}</b> opened or updated. It is now the hottest one. 🔥`, `d[${o.k}] = ${o.v}; move_to_end(${o.k})`, [8, 9], 'happy', `op ${i + 1}: put(${o.k}, ${o.v})\nd = ${before}\n→ ${dictText()}\nlen(d) = ${map.size}, cap = ${cap}`);
                     if (map.size > cap) {
                         const old = map.keys().next().value;
-                        f.add(scene(i, old), `Out of memory! Tab <b>${old}</b> has been ignored the longest…`, `len = ${map.size} > ${cap}`, 10, 'think');
+                        f.add(scene(i, old), `Out of memory! Tab <b>${old}</b> has been ignored the longest…`, `len = ${map.size} > ${cap}`, 10, 'think', `len(d) = ${map.size} > cap = ${cap} → True\noldest key = ${old}`);
                         map.delete(old);
-                        f.add(scene(i), `Killed tab ${old}. “Aw, snap!” 💥`, `popitem(last=False) removes ${old}`, 11, 'sad');
+                        f.add(scene(i), `Killed tab ${old}. “Aw, snap!” 💥`, `popitem(last=False) removes ${old}`, 11, 'sad', `popitem(last=False) removes ${old}\nd = ${dictText()}`);
                     }
                 } else if (map.has(o.k)) {
                     const val = map.get(o.k);
                     map.delete(o.k); map.set(o.k, val);
                     out.push(val);
-                    f.add(scene(i, o.k), `Cache <b>hit</b>. Reading a tab also makes it recent again. 👀`, `get(${o.k}) = ${val}`, [5, 6], 'happy');
+                    f.add(scene(i, o.k), `Cache <b>hit</b>. Reading a tab also makes it recent again. 👀`, `get(${o.k}) = ${val}`, [5, 6], 'happy', `op ${i + 1}: get(${o.k})\nkey found → return ${val}\nd = ${before}\n→ ${dictText()}`);
                 } else {
                     out.push(-1);
-                    f.add(scene(i), `Cache <b>miss</b>. Tab ${o.k} is gone, reload it yourself.`, `get(${o.k}) = -1`, 4, 'sad');
+                    f.add(scene(i), `Cache <b>miss</b>. Tab ${o.k} is gone, reload it yourself.`, `get(${o.k}) = -1`, 4, 'sad', `op ${i + 1}: get(${o.k})\n${o.k} not in d = ${before} → return -1`);
                 }
             });
             f.add(scene(-1), `Session over. get results: <b>${out.join(', ') || 'none'}</b>`, 'every operation was O(1)', [], 'party');
@@ -755,24 +789,28 @@
                 }).join('') : row('cache', [])) + meters([['low (min plays)', min || '—', 'pink'], ['get results', out.join(', ') || '—', 'gold']]);
             };
             f.add(scene(-1), `<b>${cap}</b> offline slot(s). The 💀 marks who gets deleted next.`, `capacity = ${cap}, low = 0`, [2, 3, 4]);
+            const groups = () => Object.keys(group).map(Number).filter(n => group[n].size).sort((x, y) => x - y)
+                .map(n => `group[${n}] = [${[...group[n]].join(', ')}]`).join('\n') || 'all groups empty';
             ops.forEach((o, i) => {
                 if (val.has(o.k)) {
+                    const was = freq.get(o.k), lowWas = min;
                     if (o.put) val.set(o.k, o.v); else out.push(val.get(o.k));
                     touch(o.k);
                     f.add(scene(i, o.k), `Song <b>${o.k}</b> got another play and moves up a group. 📈`,
-                        o.put ? `put(${o.k}, ${o.v}) → freq = ${freq.get(o.k)}` : `get(${o.k}) = ${val.get(o.k)} → freq = ${freq.get(o.k)}`, o.put ? [14, 6, 7, 8] : [11, 6, 7, 8], 'happy');
+                        o.put ? `put(${o.k}, ${o.v}) → freq = ${freq.get(o.k)}` : `get(${o.k}) = ${val.get(o.k)} → freq = ${freq.get(o.k)}`, o.put ? [14, 6, 7, 8] : [11, 6, 7, 8], 'happy',
+                        `op ${i + 1}: ${o.put ? `put(${o.k}, ${o.v})` : `get(${o.k}) → ${val.get(o.k)}`}\nfreq[${o.k}] = ${was} + 1 = ${freq.get(o.k)}\nlow = ${lowWas}${lowWas === min ? ' (unchanged)' : ` → ${min}`}\n${groups()}`);
                 } else if (!o.put) {
                     out.push(-1);
-                    f.add(scene(i), `Song ${o.k}? Not downloaded. Buffering forever… 🌀`, `get(${o.k}) = -1`, 10, 'sad');
+                    f.add(scene(i), `Song ${o.k}? Not downloaded. Buffering forever… 🌀`, `get(${o.k}) = -1`, 10, 'sad', `op ${i + 1}: get(${o.k})\n${o.k} not in val → return -1`);
                 } else {
                     if (val.size === cap) {
                         const loser = group[min].values().next().value;
-                        f.add(scene(i, loser), `Storage full. Song <b>${loser}</b> is the least played (and oldest in that tie)…`, `evict from group[${min}]`, [15, 16], 'think');
+                        f.add(scene(i, loser), `Storage full. Song <b>${loser}</b> is the least played (and oldest in that tie)…`, `evict from group[${min}]`, [15, 16], 'think', `op ${i + 1}: put(${o.k}, ${o.v})\nlen(val) = ${val.size} == cap = ${cap}\nlow = ${min} → oldest in group[${min}] is ${loser}`);
                         group[min].delete(loser); val.delete(loser); freq.delete(loser);
-                        f.add(scene(i), `Deleted ${loser}. No farewell playlist. 🫡`, `del val[${loser}], freq[${loser}]`, 17, 'sad');
+                        f.add(scene(i), `Deleted ${loser}. No farewell playlist. 🫡`, `del val[${loser}], freq[${loser}]`, 17, 'sad', `del val[${loser}], freq[${loser}]\n${groups()}`);
                     }
                     val.set(o.k, o.v); freq.set(o.k, 1); join(o.k, 1); min = 1;
-                    f.add(scene(i, o.k), `New song <b>${o.k}</b> starts with 1 play, so <code>low</code> resets to 1.`, `group[1] += ${o.k}, low = 1`, [18, 19], 'happy');
+                    f.add(scene(i, o.k), `New song <b>${o.k}</b> starts with 1 play, so <code>low</code> resets to 1.`, `group[1] += ${o.k}, low = 1`, [18, 19], 'happy', `val[${o.k}] = ${o.v}, freq[${o.k}] = 1\nlow = 1\n${groups()}`);
                 }
             });
             f.add(scene(-1), `Party over. get results: <b>${out.join(', ') || 'none'}</b>`, 'every operation was O(1)', [], 'party');
