@@ -788,10 +788,6 @@ cancelWordBreakBtn.addEventListener('click', handleCancelWordBreak);
 // Add with other event listeners
 maxRectangleBtn.addEventListener('click', handleMaxRectangle);
 // Add with other event listeners
-lruCacheBtn.addEventListener('click', handleLRUCache);
-// Add with other event listeners
-lfuCacheBtn.addEventListener('click', handleLFUCache);
-// Add with other event listeners
 findMedianStreamBtn.addEventListener('click', handleFindMedianStream);
 slidingWindowMedianBtn.addEventListener('click', handleSlidingWindowMedianClick);
 confirmSlidingWindowBtn.addEventListener('click', handleConfirmSlidingWindow);
@@ -1520,15 +1516,6 @@ numEvents.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') handleConfirmNumEvents();
 });
 
-// Add keyboard shortcut for Shift+R
-document.addEventListener('keydown', (e) => {
-    if (e.shiftKey && e.key === 'R') {
-        if (isLRUCacheRunning) {
-            resetAfterLRUCache();
-        }
-    }
-});
-
 // Add keyboard shortcut for reset (Left Shift + R)
 document.addEventListener('keydown', (e) => {
     if (e.key === 'R' && e.shiftKey && !e.ctrlKey && !e.altKey) {
@@ -1574,12 +1561,8 @@ document.addEventListener('keydown', (e) => {
 // Add keyboard shortcut for Left Shift + R to reset to original array
 document.addEventListener('keydown', (e) => {
     if (e.shiftKey && e.key === 'R') {
-        // Check if we're in LFU mode
-        if (isLFURunning) {
-            handleLFUBack();
-        }
-        // Also reset the main array if not in subarray mode
-        else if (!isSubarray && originalArray.length > 0) {
+        // Reset the main array if not in subarray mode
+        if (!isSubarray && originalArray.length > 0) {
             handleResetArray();
         }
     }
