@@ -20,16 +20,6 @@
     }
     const int = (text, name, lo, hi) => ints(text, name, 1, 1, lo, hi)[0];
 
-    function cacheOps(text) {
-        const ops = String(text).split(/[;\n]+/).map(s => s.trim()).filter(Boolean).map(s => {
-            const m = s.match(/^(?:(put)\s+(\w{1,4})\s+(\w{1,4})|(get)\s+(\w{1,4}))$/i);
-            if (!m) fail(`Cannot parse "${s}". Format: put 1 A; get 1`);
-            return m[1] ? { put: true, k: m[2], v: m[3] } : { put: false, k: m[5] };
-        });
-        if (!ops.length || ops.length > 14) fail('Enter 1 to 14 operations.');
-        return ops;
-    }
-
     // ---------- scene builders ----------
     // items: values; o.cls(i) -> css classes, o.top(i) -> marker, o.sub(i) -> caption
     const row = (label, items, o = {}) => `
@@ -654,8 +644,6 @@
     });
 
     // ============================================================
-    const getAnswers = a => (a.length ? a[a.length - 1] : 'none');
-    const opsRow = (ops, i) => row('operations', ops.map(o => (o.put ? `put ${o.k} ${o.v}` : `get ${o.k}`)), { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), sub: () => '' });
 
     // Interview talking points: [traps, follow-up]
     const talk = {
@@ -672,6 +660,5 @@
     };
     lessons.forEach(l => { [l.traps, l.ask] = talk[l.lc]; });
 
-    // The LRU and LFU lessons (41b_cache_lessons.js) reuse these builders
-    window.FunLessons = { lessons, esc, kit: { cacheOps, film, ch, int, meters, opsRow, getAnswers } };
+    window.FunLessons = { lessons, esc };
 })();

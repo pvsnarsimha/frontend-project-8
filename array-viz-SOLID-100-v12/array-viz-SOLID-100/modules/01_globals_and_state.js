@@ -831,16 +831,6 @@ let wordDict = [];
 let isMaxRectangleRunning = false;
 let originalArrayForMaxRectangle = [];
 // Add with other data variables
-let isLRUCacheRunning = false;
-let lruCache = null;
-let originalArrayForLRU = [];
-let lruCapacity = 3;
-// Add with other data variables
-let isLFURunning = false;
-let lfuCache = null;
-let originalArrayForLFU = [];
-let lfuHistory = [];
-// Add with other data variables
 let isMedianOperationRunning = false;
 let originalArrayForMedian = [];
 let isSlidingWindowMedianRunning = false;
@@ -1843,10 +1833,6 @@ const cancelWordBreakBtn = document.getElementById('cancelWordBreakBtn');
 // Add with other DOM elements
 const maxRectangleSum = document.getElementById('maxRectangleSum');
 const maxRectangleBtn = document.getElementById('maxRectangleBtn');
-// Add with other DOM elements
-const lruCacheBtn = document.getElementById('lruCacheBtn');
-// Add with other DOM elements
-const lfuCacheBtn = document.getElementById('lfuCacheBtn');
 // Add with other DOM elements
 const findMedianStreamBtn = document.getElementById('findMedianStreamBtn');
 const slidingWindowMedianBtn = document.getElementById('slidingWindowMedianBtn');
