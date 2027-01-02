@@ -592,10 +592,6 @@ encodeDecodeBtn.addEventListener('click', handleEncodeDecode);
 setLogCountBtn.addEventListener('click', handleSetLogCount);
 reorderLogsBtn.addEventListener('click', handleReorderLogs);
 // Pattern Search Event Listeners
-rabinKarpBtn.addEventListener('click', () => handlePatternAlgorithm('rabin-karp'));
-zAlgorithmBtn.addEventListener('click', () => handlePatternAlgorithm('z-algorithm'));
-startPatternSearchBtn.addEventListener('click', executePatternSearch);
-cancelPatternSearchBtn.addEventListener('click', cancelPatternSearch);
 wordAbbrValidationBtn.addEventListener('click', handleWordAbbrValidation);
 // Add with other event listeners
 shortestWordDistanceBtn.addEventListener('click', handleShortestWordDistance);
@@ -1336,12 +1332,6 @@ logCountInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') handleSetLogCount();
 });
 // Enter key support for pattern search inputs
-searchTextInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') executePatternSearch();
-});
-searchPatternInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') executePatternSearch();
-});
 wordInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') handleWordAbbrValidation();
 });
