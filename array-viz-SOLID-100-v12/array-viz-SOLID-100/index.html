@@ -19284,8 +19284,8 @@ table.coin-table td.coin-path {
 <div class="mb-3" id="gridPathsInputGroup" style="display: none;">
     <label class="form-label">Enter Grid Dimensions</label>
     <div class="input-group mb-2">
-        <input type="number" class="form-control" id="gridHeight" placeholder="Number of rows (m)" min="1" max="10">
-        <input type="number" class="form-control" id="gridWidth" placeholder="Number of columns (n)" min="1" max="10">
+        <input type="number" class="form-control" id="gridHeight" placeholder="Number of rows (m)" min="1" max="50">
+        <input type="number" class="form-control" id="gridWidth" placeholder="Number of columns (n)" min="1" max="50">
     </div>
     <div class="d-grid gap-2">
         <button class="btn btn-glow" id="confirmGridPathsBtn">
@@ -19322,7 +19322,7 @@ table.coin-table td.coin-path {
     <div class="mb-3">
         <label class="form-label">Number of Coin Denominations</label>
         <div class="input-group mb-2">
-            <input type="number" class="form-control" id="coinArraySize" placeholder="Enter size (e.g., 3)" min="1" max="10">
+            <input type="number" class="form-control" id="coinArraySize" placeholder="Enter size (e.g., 3)" min="1">
             <button class="btn btn-glow" id="confirmCoinArraySizeBtn">
                 <i class="fas fa-check me-2"></i>Set Size
             </button>
@@ -19512,7 +19512,7 @@ table.coin-table td.coin-path {
 <div class="mb-3">
     <label class="form-label">LFU Cache Visualization</label>
     <div class="input-group mb-2">
-        <input type="number" class="form-control" id="lfuCapacityInput" placeholder="Capacity" min="1" max="10" value="3">
+        <input type="number" class="form-control" id="lfuCapacityInput" placeholder="Capacity" min="1" value="3">
         <button class="btn btn-glow" id="lfuCacheBtn">
             <i class="fas fa-database me-2"></i>Start LFU Cache
         </button>

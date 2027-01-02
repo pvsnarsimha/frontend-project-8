@@ -11,11 +11,19 @@
     // ---------- input readers (throw a friendly message) ----------
     function fail(msg) { throw new Error(msg); }
 
-    function ints(text, name, max = 10, min = 1, lo = -999, hi = 999) {
+    // Any whole number is welcome, positive or negative. Only text is refused.
+    // `max` limits how MANY numbers fit on screen, never how big they are.
+    const BIG = 1e12; // beyond this, sums stop being exact in JavaScript
+    function ints(text, name, max = 100, min = 1, lo = -BIG, hi = BIG) {
         const parts = String(text).split(/[,\s]+/).filter(Boolean);
+        const bad = parts.find(p => !/^[+-]?\d+$/.test(p));
+        if (bad !== undefined) fail(`${name}: "${bad}" is not a whole number. Type numbers only, like 5, -3, 100000.`);
         const nums = parts.map(Number);
-        if (parts.length < min || parts.length > max) fail(`${name}: enter ${min} to ${max} numbers.`);
-        if (nums.some(n => !Number.isInteger(n) || n < lo || n > hi)) fail(`${name}: whole numbers from ${lo} to ${hi} only.`);
+        if (parts.length < min) fail(`${name}: enter at least ${min} number(s).`);
+        if (parts.length > max) fail(`${name}: up to ${max} numbers fit on screen.`);
+        if (nums.some(n => Math.abs(n) > BIG)) fail(`${name}: numbers beyond 1,000,000,000,000 cannot be added exactly.`);
+        if (nums.some(n => n < lo)) fail(`${name}: this one cannot be less than ${lo}.`);
+        if (nums.some(n => n > hi)) fail(`${name}: this one cannot be more than ${hi}.`);
         return nums;
     }
     const int = (text, name, lo, hi) => ints(text, name, 1, 1, lo, hi)[0];
@@ -46,6 +54,16 @@
     const lessons = [];
     const list = a => `[${a.join(', ')}]`;
     const neg = n => (n < 0 ? `(${n})` : `${n}`);
+    // Long lists are trimmed so big inputs stay readable
+    const short = (a, sep = ', ') => (a.length > 40 ? a.slice(0, 40).join(sep) + `${sep}… (${a.length - 40} more)` : a.join(sep));
+    // At most 60 values of a sorted list, centred on the target: [shown, hiddenCount]
+    function around(sorted, target) {
+        if (sorted.length <= 60) return [sorted, 0];
+        let i = sorted.findIndex(s => s >= target);
+        if (i < 0) i = sorted.length - 1;
+        const from = Math.max(0, Math.min(i - 30, sorted.length - 60));
+        return [sorted.slice(from, from + 60), sorted.length - 60];
+    }
     const ch = (t, h, v) => ({ t, h, v });
 
     // ============================================================
@@ -76,7 +94,7 @@
             ch('Boss fight', 'Spot the right one', { a: '5,-4,6,-3,-8,9' })
         ],
         run(v) {
-            const a = ints(v.a, 'Weekly scores', 10);
+            const a = ints(v.a, 'Weekly scores');
             const f = film();
             let keep = a[0], used = -Infinity, best = a[0];
             const show = n => (n === -Infinity ? '−∞' : n);
@@ -137,8 +155,8 @@
             ch('Boss fight', 'Heavy overlap', { p: '[1,4] [2,3] [3,6] [5,7] [8,9] [4,8]' })
         ],
         run(v) {
-            const found = [...String(v.p).matchAll(/\[\s*(-?\d{1,3})\s*,\s*(-?\d{1,3})\s*\]/g)].map(m => [+m[1], +m[2]]);
-            if (!found.length || found.length > 8 || String(v.p).replace(/\[[^\]]*\]/g, '').replace(/[,\s]/g, '')) fail('Enter 1 to 8 slots like: [1,2] [3,4]');
+            const found = [...String(v.p).matchAll(/\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]/g)].map(m => [+m[1], +m[2]]);
+            if (!found.length || found.length > 50 || String(v.p).replace(/\[[^\]]*\]/g, '').replace(/[,\s]/g, '')) fail('Enter 1 to 50 slots using numbers only, like: [1,2] [3,4]');
             if (found.some(([a, b]) => a >= b)) fail('Every slot needs a < b.');
             const f = film();
             const p = [...found];
@@ -193,24 +211,27 @@
             ch('Boss fight', 'Full 6×6', { m: '6', n: '6' })
         ],
         run(v) {
-            const m = int(v.m, 'Rows', 1, 6), n = int(v.n, 'Columns', 1, 6);
+            const m = int(v.m, 'Rows', 1), n = int(v.n, 'Columns', 1);
+            if (m * n > 2500) fail('Up to 2500 cells (for example 50 × 50) fit on screen.');
             const f = film();
-            const g = Array.from({ length: m }, () => new Array(n).fill(''));
-            const scene = (r, c) => `<div class="fl-grid" style="grid-template-columns:repeat(${n},54px)">${g.map((line, i) => line.map((x, j) =>
-                `<span class="fl-box ${i === r && j === c ? 'now' : i === r - 1 && j === c ? 'blue' : i === r && j === c - 1 ? 'pink' : x !== '' ? 'good' : ''}">${
-                    i === r && j === c ? '🤖' : i === 0 && j === 0 ? '🍔' : i === m - 1 && j === n - 1 ? '🏠' : ''}<em>${x}</em></span>`).join('')).join('')}</div>`;
-            for (let c = 0; c < n; c++) g[0][c] = 1;
-            for (let r = 0; r < m; r++) g[r][0] = 1;
-            f.add(scene(-1, -1), 'Base case: along the top row or left column there is no choice at all. Just drive straight.', `dp = ${list(g[0])}`, 1, '', `dp = [1] * ${n} = ${list(g[0])}`);
+            // BigInt keeps the route count exact however large it grows
+            const g = Array.from({ length: m }, (_, r) => Array.from({ length: n }, (_, c) => (r && c ? 0n : 1n)));
+            for (let r = 1; r < m; r++) for (let c = 1; c < n; c++) g[r][c] = g[r - 1][c] + g[r][c - 1];
+            // (r, c) is the cell being worked on; `after` says its value is already written
+            const scene = (r, c, after) => () => `<div class="fl-grid" style="grid-template-columns:repeat(${n},minmax(54px,max-content))">${g.map((cells, i) => cells.map((x, j) => {
+                const known = !i || !j || r < 0 || i < r || (i === r && (j < c || (j === c && after)));
+                const cls = i === r && j === c ? 'now' : i === r - 1 && j === c ? 'blue' : i === r && j === c - 1 ? 'pink' : known && r !== -1 ? 'good' : known && after ? 'good' : '';
+                return `<span class="fl-box ${cls}">${i === r && j === c ? '🤖' : !i && !j ? '🍔' : i === m - 1 && j === n - 1 ? '🏠' : ''}<em>${known && (r >= 0 || after || !i || !j) ? x : ''}</em></span>`;
+            }).join('')).join('')}</div>`;
+            f.add(scene(-1, -1, false), 'Base case: along the top row or left column there is no choice at all. Just drive straight.', `dp = ${list(g[0])}`, 1, '', `dp = [1] * ${n} = ${list(g[0])}`);
             for (let r = 1; r < m; r++) {
                 for (let c = 1; c < n; c++) {
-                    f.add(scene(r, c), 'How could I have arrived here? Only from <b style="color:#0e7490">above</b> or from the <b style="color:#be185d">left</b>.', `dp[${r}][${c}] = ?`, [2, 3], 'think', `r = ${r}, c = ${c}\nabove = dp[${r - 1}][${c}] = ${g[r - 1][c]}\nleft  = dp[${r}][${c - 1}] = ${g[r][c - 1]}`);
-                    g[r][c] = g[r - 1][c] + g[r][c - 1];
-                    f.add(scene(r, c), 'Beep! Add them. No route is counted twice because the last move differs.', `dp[${r}][${c}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}`, 4, 'happy',
-                        `dp[${c}] = dp[${c}] + dp[${c - 1}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}\ndp = ${list(g[r].map((x, j) => (j <= c ? x : g[r - 1][j])))}`);
+                    f.add(scene(r, c, false), 'How could I have arrived here? Only from <b style="color:#0e7490">above</b> or from the <b style="color:#be185d">left</b>.', `dp[${r}][${c}] = ?`, [2, 3], 'think', `r = ${r}, c = ${c}\nabove = dp[${r - 1}][${c}] = ${g[r - 1][c]}\nleft  = dp[${r}][${c - 1}] = ${g[r][c - 1]}`);
+                    f.add(scene(r, c, true), 'Beep! Add them. No route is counted twice because the last move differs.', `dp[${r}][${c}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}`, 4, 'happy',
+                        `dp[${c}] = dp[${c}] + dp[${c - 1}] = ${g[r - 1][c]} + ${g[r][c - 1]} = ${g[r][c]}`);
                 }
             }
-            f.add(scene(-1, -1), `Food delivered 🍔➡️🏠 by any of <b>${g[m - 1][n - 1]}</b> routes. Still cold, obviously.`, `return ${g[m - 1][n - 1]}`, 5, 'party');
+            f.add(scene(-1, -1, true), `Food delivered 🍔➡️🏠 by any of <b>${g[m - 1][n - 1]}</b> routes. Still cold, obviously.`, `return ${g[m - 1][n - 1]}`, 5, 'party');
             return f.done(g[m - 1][n - 1]);
         }
     });
@@ -244,7 +265,7 @@
             ch('Boss fight', 'Two separate streaks', { a: '1,3,5,7,8,9,10' })
         ],
         run(v) {
-            const a = ints(v.a, 'Array', 10);
+            const a = ints(v.a, 'Array');
             const f = film();
             let run = 0, total = 0;
             const scene = i => row('a[ ]  (number below = difference)', a, {
@@ -278,7 +299,7 @@
         inputs: [{ key: 'a', label: 'Bills', value: '1,5,11,5', useArray: true }],
         cards: [
             ['💡 Intuition', 'Equal halves ⇔ some subset sums to <b>total / 2</b>. That is 0/1 knapsack in disguise.'],
-            ['🧮 Recurrence', '<code>can[s] |= can[s − x]</code><br>Loop <code>s</code> <b>backwards</b> so each bill is used at most once.'],
+            ['🧮 Recurrence', '<code>can |= {s + x for s in can}</code><br>The new set is built from the <b>old</b> one, so each bill is used at most once.'],
             ['⏱ Complexity', '<b>O(n · S)</b> time, <b>O(S)</b> space, S = total/2.<br>Pseudo-polynomial: the problem is NP-complete.']
         ],
         code: [
@@ -286,11 +307,10 @@
             '    total = sum(a)',
             '    if total % 2: return False',
             '    half = total // 2',
-            '    can = [True] + [False] * half',
+            '    can = {0}                      # every reachable sum',
             '    for x in a:',
-            '        for s in range(half, x - 1, -1):',
-            '            can[s] = can[s] or can[s - x]',
-            '    return can[half]'
+            '        can |= {s + x for s in can}',
+            '    return half in can'
         ],
         predict: { q: 'can it be split? (true / false)', of: a => a, bool: true },
         challenges: [
@@ -299,38 +319,41 @@
             ch('Boss fight', 'Eight bills', { a: '3,9,7,5,11,2,8,5' })
         ],
         run(v) {
-            const a = ints(v.a, 'Bills', 8, 1, 1, 20);
+            const a = ints(v.a, 'Bills');
             const f = film();
             const sum = a.reduce((s, x) => s + x, 0), half = sum / 2;
             if (sum % 2) {
-                f.add(row('bills', a) + meters([['total', sum, 'pink']]), `Total is <b>${sum}</b>, which is odd. No DP needed, only therapy. 🙅`, `${sum} % 2 = 1 → False`, [1, 2], 'sad', `total = ${a.join(' + ')} = ${sum}\n${sum} % 2 = 1 → return False`);
+                f.add(row('bills', a) + meters([['total', sum, 'pink']]), `Total is <b>${sum}</b>, which is odd. No DP needed, only therapy. 🙅`, `${sum} is odd → False`, [1, 2], 'sad', `total = ${short(a, ' + ')} = ${sum}\n${sum} is odd → return False`);
                 return f.done(false);
             }
-            if (half > 40) fail('Keep the total at 80 or less so the table fits.');
-            const can = new Array(half + 1).fill(false);
-            can[0] = true;
-            const scene = (i, hit) => row('bills', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '👇' : '') })
-                + row(`can[s]: reachable sums, target ${half}`, can.map((c, s) => s), {
-                    cls: s => (hit && hit.includes(s) ? 'gold' : can[s] ? 'good' : 'dim'), top: s => (s === half ? '🎯' : ''), sub: s => (can[s] ? 'T' : 'F')
-                });
-            f.add(scene(-1), `Total ${sum}, so each side needs <b>${half}</b>. Sum 0 is always reachable: pay nothing (dream).`, 'can[0] = True', [3, 4], '', `total = ${a.join(' + ')} = ${sum}\nhalf = ${sum} // 2 = ${half}\ncan[0] = True, can[1..${half}] = False`);
+            const can = new Set([0]);
+            const scene = (i, fresh) => {
+                const sums = [...can].sort((p, q) => p - q);
+                const [shown, hidden] = around(sums, half);
+                const isNew = new Set(fresh || []);
+                return row('bills', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '👇' : '') })
+                    + row(`reachable sums, target ${half}${hidden ? `  (+${hidden} more not drawn)` : ''}`, shown, {
+                        cls: j => (shown[j] === half || isNew.has(shown[j]) ? 'gold' : 'good'), top: j => (shown[j] === half ? '🎯' : ''), sub: () => ''
+                    });
+            };
+            f.add(scene(-1), `Total ${sum}, so each side needs <b>${half}</b>. Sum 0 is always reachable: pay nothing (dream).`, 'can = {0}', [3, 4], '', `total = ${short(a, ' + ')} = ${sum}\nhalf = ${sum} // 2 = ${half}\ncan = {0}`);
             a.forEach((x, i) => {
                 const fresh = [], work = [];
-                const tf = b => (b ? 'T' : 'F');
-                for (let s = half; s >= x; s--) {
-                    const before = can[s], from = can[s - x];
-                    work.push(`can[${s}] = can[${s}] or can[${s}−${x}=${s - x}] = ${tf(before)} or ${tf(from)} = ${tf(before || from)}`);
-                    if (from && !before) { can[s] = true; fresh.push(s); }
+                for (const s of [...can]) {
+                    const u = s + x;
+                    if (work.length < 40) work.push(`${s} + ${neg(x)} = ${u}${can.has(u) ? '  (already known)' : '  new'}`);
+                    if (!can.has(u)) { can.add(u); fresh.push(u); }
                 }
-                f.add(scene(i, fresh), fresh.length
-                    ? `Bill <b>₹${x}</b> unlocks new sums. Scanning right-to-left so I never pay it twice. 🔓`
-                    : `Bill ₹${x} unlocks nothing new.`,
-                    fresh.length ? `x = ${x} → newly reachable: ${[...fresh].reverse().join(', ')}` : `x = ${x} → no new sum`, [5, 6, 7], fresh.length ? 'happy' : 'think',
-                    `x = a[${i}] = ${x}\n${work.join('\n') || `${x} > half = ${half}: the loop does not run`}`);
+                if (can.size > 5000) fail('These numbers make more than 5,000 different sums, too many to draw. Try fewer numbers.');
+                fresh.sort((p, q) => p - q);
+                f.add(scene(i, fresh), fresh.length ? `Bill <b>₹${x}</b> unlocks new sums. 🔓` : `Bill ₹${x} unlocks nothing new.`,
+                    fresh.length ? `x = ${x} → newly reachable: ${short(fresh)}` : `x = ${x} → no new sum`, [5, 6], fresh.length ? 'happy' : 'think',
+                    `x = a[${i}] = ${x}\n${work.join('\n')}`);
             });
-            f.add(scene(-1), can[half] ? `Yes! A group totals <b>${half}</b>. Friendship saved. 🤝` : `No group totals ${half}. Someone is moving out. 🧳`,
-                `return ${can[half] ? 'True' : 'False'}`, 8, can[half] ? 'party' : 'sad', `can[${half}] = ${can[half] ? 'True' : 'False'} → return it`);
-            return f.done(can[half]);
+            const ok = can.has(half);
+            f.add(scene(-1), ok ? `Yes! A group totals <b>${half}</b>. Friendship saved. 🤝` : `No group totals ${half}. Someone is moving out. 🧳`,
+                `return ${ok ? 'True' : 'False'}`, 7, ok ? 'party' : 'sad', `${half} in can = ${ok ? 'True' : 'False'} → return it`);
+            return f.done(ok);
         }
     });
 
@@ -363,13 +386,13 @@
             ch('Boss fight', 'Seven numbers', { a: '1,2,3,4,5,6,7', t: '0' })
         ],
         run(v) {
-            const a = ints(v.a, 'Numbers', 7, 1, 0, 20), t = int(v.t, 'Target', -999, 999);
+            const a = ints(v.a, 'Numbers'), t = int(v.t, 'Target');
             const f = film();
             let ways = new Map([[0, 1]]);
             const scene = i => {
-                const keys = [...ways.keys()].sort((x, y) => x - y);
+                const [keys, hidden] = around([...ways.keys()].sort((x, y) => x - y), t);
                 return row('numbers', a, { cls: j => (j === i ? 'now' : j < i ? 'seen' : ''), top: j => (j === i ? '🪄' : '') })
-                    + row('ways[sum]  (sum shown below)', keys.map(k => ways.get(k)), {
+                    + row(`ways[sum]  (sum shown below)${hidden ? `  (+${hidden} more not drawn)` : ''}`, keys.map(k => ways.get(k)), {
                         cls: j => (keys[j] === t ? 'gold' : 'blue'), top: j => (keys[j] === t ? '🎯' : ''), sub: j => keys[j]
                     });
             };
@@ -380,11 +403,12 @@
                     for (const [u, sign] of [[s + x, '+'], [s - x, '−']]) {
                         const had = next.get(u) || 0;
                         next.set(u, had + w);
-                        work.push(`${s} ${sign} ${x} = ${u} :  ways[${u}] = ${had} + ${w} = ${had + w}`);
+                        if (work.length < 40) work.push(`${s} ${sign} ${neg(x)} = ${u} :  ways[${u}] = ${had} + ${w} = ${had + w}`);
                     }
                 }
                 ways = next;
-                const table = [...ways.keys()].sort((p, q) => p - q).map(k => `${k}: ${ways.get(k)}`).join(', ');
+                if (ways.size > 5000) fail('These numbers make more than 5,000 different sums, too many to draw. Try fewer numbers.');
+                const table = short([...ways.keys()].sort((p, q) => p - q).map(k => `${k}: ${ways.get(k)}`));
                 f.add(scene(i), `<b>+${x}</b> or <b>−${x}</b>? Why choose! Fork every state, then merge equal sums. 🌌`,
                     `x = ${x} → ways = {${table}}`, [4, 5, 6, 7], 'happy',
                     `x = a[${i}] = ${x}\n${work.join('\n')}\n${2 ** (i + 1)} expressions, ${ways.size} distinct sum(s)`);
@@ -426,8 +450,8 @@
         run(v) {
             const s = String(v.s).trim().toLowerCase();
             const words = String(v.d).toLowerCase().split(/[,\s]+/).filter(Boolean);
-            if (!/^[a-z]{1,16}$/.test(s)) fail('String: 1 to 16 letters.');
-            if (!words.length || words.length > 12) fail('Dictionary: 1 to 12 words.');
+            if (!/^[a-z]{1,60}$/.test(s)) fail('String: 1 to 60 letters.');
+            if (!words.length || words.length > 60) fail('Dictionary: 1 to 60 words.');
             const dict = new Set(words);
             const f = film();
             const ok = new Array(s.length + 1).fill(false);
@@ -486,7 +510,7 @@
             ch('Boss fight', 'Ten days', { a: '7,-3,4,-8,6,2,-1,5,-4,3', k: '10' })
         ],
         run(v) {
-            const a = ints(v.a, 'Daily costs', 10), k = int(v.k, 'Budget K', -999, 999);
+            const a = ints(v.a, 'Daily costs'), k = int(v.k, 'Budget K');
             const f = film();
             const seen = [0];
             let prefix = 0, best = -Infinity;
@@ -554,7 +578,7 @@
             ch('Boss fight', 'Wild swings', { a: '10,-10,20,-20,30,-30,0' })
         ],
         run(v) {
-            const a = ints(v.a, 'Score stream', 10);
+            const a = ints(v.a, 'Score stream');
             const f = film();
             const low = [], high = [], out = [];
             const num = (p, q) => p - q;
@@ -614,7 +638,7 @@
             ch('Boss fight', 'Wide window', { a: '9,1,8,2,7,3,6,4,5,0', k: '5' })
         ],
         run(v) {
-            const a = ints(v.a, 'Readings', 10), k = int(v.k, 'Window K', 1, a.length);
+            const a = ints(v.a, 'Readings'), k = int(v.k, 'Window K', 1, a.length);
             const f = film();
             const win = [], out = [];
             const mid = j => win.length === k && (j === (k - 1) >> 1 || j === k >> 1);
@@ -651,7 +675,7 @@
         646: ['Sorting by start fails: [1,10] blocks [2,3] and [4,5]. The test is a &gt; end, not ≥.', '“Minimum intervals to remove?” LeetCode 435, same greedy.'],
         62: ['Plain recursion is exponential. Say so, then memoise.', 'Obstacles (LeetCode 63): a blocked cell holds 0.'],
         413: ['Slices are contiguous with length ≥ 3. Reset run to 0, not 1.', 'Arithmetic <i>subsequences</i> (LeetCode 446): a map per index, O(n²).'],
-        416: ['Forgetting the odd-total exit, and looping forwards (that allows reuse).', '“Minimum difference between the two halves?” Largest reachable s ≤ total/2.'],
+        416: ['Forgetting the odd-total exit. With a boolean array, looping forwards reuses a bill; negative numbers need a set.', '“Minimum difference between the two halves?” Largest reachable s ≤ total/2.'],
         494: ['A 0 doubles the count: +0 and −0 are different assignments.', 'Count subsets with sum (total + target) / 2.'],
         139: ['Greedy longest-word-first fails on "cars" with [car, ca, rs].', '“Return every sentence” (LeetCode 140): DFS + memo.'],
         363: ['Negative numbers break sliding window. Do not forget prefix 0.', 'Full 363: fix two rows, compress columns, run this.'],

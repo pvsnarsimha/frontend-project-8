@@ -2382,14 +2382,14 @@ function processGridPathsInput() {
     const height = parseInt(gridHeight.value);
     const width = parseInt(gridWidth.value);
     
-    if (isNaN(height) || height < 1 || height > 10) {
-        _notify.danger('Please enter valid grid height (1-10)');
+    if (isNaN(height) || height < 1 || height > 50) {
+        _notify.danger('Please enter valid grid height (1-50)');
         gridHeight.focus();
         return;
     }
     
-    if (isNaN(width) || width < 1 || width > 10) {
-        _notify.danger('Please enter valid grid width (1-10)');
+    if (isNaN(width) || width < 1 || width > 50) {
+        _notify.danger('Please enter valid grid width (1-50)');
         gridWidth.focus();
         return;
     }
