@@ -66,7 +66,6 @@
         return `
         <header class="cs-hero">
             <div class="cs-hero-top">
-                <nav class="cs-switch">${['lru', 'lfu'].map(k => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}">${CACHES[k].name}</button>`).join('')}</nav>
                 <div class="cs-hero-actions">
                     <button type="button" class="cs-ghost" data-act="focus">⛶ Full screen</button>
                     <button type="button" class="cs-ghost" data-act="return">↩ Back to array</button>
@@ -427,8 +426,7 @@
                 timer = setTimeout(play, 1400);
                 return;
             }
-            const { kind: other, lab, act } = target.dataset;
-            if (other) return other === kind ? undefined : open(other);
+            const { lab, act } = target.dataset;
             if (lab !== undefined) {
                 const [, , , , labCap, fill, op] = c.lab[+lab];
                 cap = labCap;
