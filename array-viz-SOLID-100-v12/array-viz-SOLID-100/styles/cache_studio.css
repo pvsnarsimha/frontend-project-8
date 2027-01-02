@@ -7,10 +7,7 @@
 .cs code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: .92em; color: inherit; background: rgba(109,94,252,.1); border-radius: 5px; padding: 0 4px; }
 
 .cs-hero { border-radius: 22px; padding: 18px 22px; color: #fff; background: linear-gradient(125deg, #141233, var(--accent) 70%, var(--accent2)); box-shadow: 0 18px 40px -18px rgba(20,18,51,.6); }
-.cs-hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.cs-switch { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.14); }
-.cs-switch button { border: 0; background: none; color: #fff; font-weight: 700; font-size: 13px; padding: 5px 16px; border-radius: 99px; }
-.cs-switch button.on { background: #fff; color: var(--ink); }
+.cs-hero-top { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-bottom: 14px; }
 .cs-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .cs .cs-ghost { border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.1); color: #fff; border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 700; }
 .cs .cs-ghost.dark { border-color: #cbd5e1; background: #fff; color: #334155; }
