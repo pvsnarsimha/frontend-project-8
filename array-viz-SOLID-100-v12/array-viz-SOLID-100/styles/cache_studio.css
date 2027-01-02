@@ -187,3 +187,14 @@ body.cs-lock *:has(> .cs.focus), body.cs-lock *:has(.cs.focus) { transform: none
     .cs-transport { padding: 5px 8px; }
     .cs-transport button { height: 30px; }
 }
+
+/* Custom capacity, long keys and long caches */
+.cs-form.cap { background: #f1f5f9; padding-left: 5px; }
+.cs-form.cap[hidden] { display: none; }
+.cs-form.cap input { width: 70px; }
+.cs .cs-form.cap button { background: #334155; }
+.cs-node b { max-width: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-node b.small { font-size: 12px; }
+.cs-node b.tiny { font-size: 9px; }
+.cs-chip { overflow: hidden; white-space: nowrap; font-size: 14px; }
+.cs-viewport { overflow-x: auto; overflow-y: hidden; }

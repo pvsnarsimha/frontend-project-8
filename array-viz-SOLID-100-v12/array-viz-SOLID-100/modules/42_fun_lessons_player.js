@@ -167,7 +167,7 @@
             at = Math.max(0, Math.min(n, frames.length - 1));
             const frame = frames[at];
             say(frame.say, frame.mood);
-            $('.fl-scene').innerHTML = frame.scene;
+            $('.fl-scene').innerHTML = typeof frame.scene === 'function' ? frame.scene() : frame.scene;
             $('.fl-math').textContent = frame.math;
             $('.fl-count').textContent = `Step ${at + 1} / ${frames.length}`;
             $('.fl-progress div').style.width = ((at + 1) / frames.length) * 100 + '%';

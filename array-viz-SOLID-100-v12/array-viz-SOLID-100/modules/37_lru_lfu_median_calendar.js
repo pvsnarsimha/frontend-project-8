@@ -1238,8 +1238,8 @@ function handleCalendar() {
 function handleConfirmNumEvents() {
     const num = parseInt(numEvents.value);
     
-    if (isNaN(num) || num < 1 || num > 20) {
-        _notify.danger('Please enter a valid number between 1 and 20');
+    if (isNaN(num) || num < 1 || num > 100) {
+        _notify.danger('Please enter a valid number between 1 and 100');
         numEvents.focus();
         return;
     }
@@ -1252,9 +1252,9 @@ function handleConfirmNumEvents() {
         inputGroup.innerHTML = `
             <span class="input-group-text">Event ${i + 1}</span>
             <input type="number" class="form-control calendar-event-start" 
-                   placeholder="Start time" data-index="${i}" min="0" max="100">
+                   placeholder="Start time" data-index="${i}">
             <input type="number" class="form-control calendar-event-end" 
-                   placeholder="End time" data-index="${i}" min="0" max="100">
+                   placeholder="End time" data-index="${i}">
         `;
         calendarEventsInputs.appendChild(inputGroup);
     }
@@ -1287,12 +1287,6 @@ function handlePerformCalendar() {
         if (start >= end) {
             _notify.show(`For Event ${i + 1}, end time must be greater than start time`, 'danger');
             endInputs[i].focus();
-            return;
-        }
-        
-        if (start < 0 || end > 100) {
-            _notify.show(`For Event ${i + 1}, times must be between 0 and 100`, 'danger');
-            startInputs[i].focus();
             return;
         }
         
@@ -1492,8 +1486,8 @@ function __mcColor(i) { return __mc.colors[i % __mc.colors.length]; }
 function __mcBlock(i, s, e) {
     const b = document.createElement('div');
     b.className = 'mc-block';
-    b.style.left = s + '%';
-    b.style.width = (e - s) + '%';
+    b.style.left = __mcAt(s) + '%';
+    b.style.width = __mcWide(e - s) + '%';
     b.style.background = `linear-gradient(135deg, ${__mcColor(i)}, ${__mcColor(i)}cc)`;
     b.innerHTML = `E${i + 1}<span class="mc-range">[${s},${e})</span>`;
     return b;
@@ -1609,18 +1603,27 @@ function showCalendarVisualization() {
 function initializeTimeline() {
     const track = __mc.el('timelineTrack'), scale = __mc.el('timelineScale');
     track.innerHTML = ''; scale.innerHTML = '';
-    for (let i = 0; i <= 100; i += 5) {
+    // The ruler stretches to hold whatever times were typed (0-100 at least)
+    const low = Math.min(0, ...calendarEvents.map(e => e[0]));
+    const high = Math.max(100, ...calendarEvents.map(e => e[1]));
+    __mc.low = low;
+    __mc.span = high - low;
+    for (let i = 0; i <= 20; i++) {
         const t = document.createElement('div');
-        t.className = 'mc-tick' + (i % 10 === 0 ? ' major' : '');
-        t.style.left = i + '%';
+        t.className = 'mc-tick' + (i % 2 === 0 ? ' major' : '');
+        t.style.left = i * 5 + '%';
         track.appendChild(t);
-        if (i % 10 === 0) {
+        if (i % 2 === 0) {
             const s = document.createElement('span');
-            s.style.left = i + '%'; s.textContent = i;
+            s.style.left = i * 5 + '%'; s.textContent = Math.round(low + __mc.span * i / 20);
             scale.appendChild(s);
         }
     }
 }
+
+// Where a time sits on the ruler, and how wide a duration is
+const __mcAt = t => (t - __mc.low) / __mc.span * 100;
+const __mcWide = d => d / __mc.span * 100;
 
 function renderEventsList() {
     const list = __mc.el('eventsListItems');
@@ -1720,10 +1723,10 @@ async function __mcBookOne() {
         const os = Math.max(start, s), oe = Math.min(end, e);
         __mcLog(`E${i + 1} rejected · line 6: return False`, `overlap = [max(${start}, ${s}), min(${end}, ${e})) = [${os}, ${oe})`);
         const zone = document.createElement('div');
-        zone.className = 'mc-overlap'; zone.style.left = os + '%'; zone.style.width = (oe - os) + '%';
+        zone.className = 'mc-overlap'; zone.style.left = __mcAt(os) + '%'; zone.style.width = __mcWide(oe - os) + '%';
         track.appendChild(zone);
         const boom = document.createElement('div');
-        boom.className = 'mc-boom'; boom.style.left = ((os + oe) / 2) + '%'; boom.textContent = '💥';
+        boom.className = 'mc-boom'; boom.style.left = __mcAt((os + oe) / 2) + '%'; boom.textContent = '💥';
         track.appendChild(boom);
         blk.classList.remove('drop-in'); blk.classList.add('reject');
         __mcSay(`Ouch! E${i + 1} bumps into <b>E${bi + 1}</b> on [${os}, ${oe}). Rejected! 😅`, 'sad');

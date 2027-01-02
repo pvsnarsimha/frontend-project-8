@@ -95,9 +95,9 @@
         '        self.min_freq = 1'
     ];
 
-    function parseOps(text, max = 30) {
+    function parseOps(text, max = 300) {
         const ops = String(text).split(/[;\n]+/).map(s => s.trim()).filter(Boolean).map(s => {
-            const m = s.match(/^(?:(put)\s+(\w{1,4})\s+(\w{1,4})|(get)\s+(\w{1,4}))$/i);
+            const m = s.match(/^(?:(put)\s+(-?\w+)\s+(-?\w+)|(get)\s+(-?\w+))$/i);
             if (!m) throw new Error(`Cannot read "${s}". Write it like: put 1 A; get 1`);
             return m[1] ? { put: true, k: m[2], v: m[3] } : { put: false, k: m[5] };
         });

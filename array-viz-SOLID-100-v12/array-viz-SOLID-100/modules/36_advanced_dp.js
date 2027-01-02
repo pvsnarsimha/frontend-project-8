@@ -61,8 +61,8 @@ function handleCoinChange() {
 function handleConfirmCoinArraySize() {
     const size = parseInt(coinArraySize.value);
     
-    if (isNaN(size) || size < 1 || size > 100) {
-        _notify.danger('Please enter a valid size between 1 and 100');
+    if (isNaN(size) || size < 1) {
+        _notify.danger('Please enter a size of 1 or more');
         coinArraySize.focus();
         return;
     }
@@ -98,8 +98,8 @@ function handleConfirmCoinValues() {
     // Validate that all values are positive numbers
     for (let i = 0; i < values.length; i++) {
         const val = parseFloat(values[i]);
-        if (isNaN(val) || val <= 0) {
-            _notify.danger(`Coin value at position ${i+1} must be a positive number`);
+        if (!/^\d+$/.test(values[i]) || val <= 0) {
+            _notify.danger(`Coin value at position ${i+1} must be a positive whole number`);
             coinValues.focus();
             return;
         }

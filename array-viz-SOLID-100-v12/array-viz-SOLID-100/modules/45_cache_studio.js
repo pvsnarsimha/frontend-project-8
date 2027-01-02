@@ -86,9 +86,10 @@
         <section class="cs-sec">
             <h5><i>2</i> …or drive the cache yourself</h5>
             <div class="cs-drive">
-                <form class="cs-form put"><span>put(</span><input name="k" placeholder="key" maxlength="4" autocomplete="off"><span>,</span><input name="v" placeholder="value" maxlength="4" autocomplete="off"><span>)</span><button>📥 PUT</button></form>
-                <form class="cs-form get"><span>get(</span><input name="k" placeholder="key" maxlength="4" autocomplete="off"><span>)</span><button>🔍 GET</button></form>
-                <label class="cs-cap">Capacity <select>${[1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}</select></label>
+                <form class="cs-form put"><span>put(</span><input name="k" placeholder="key" autocomplete="off"><span>,</span><input name="v" placeholder="value" autocomplete="off"><span>)</span><button>📥 PUT</button></form>
+                <form class="cs-form get"><span>get(</span><input name="k" placeholder="key" autocomplete="off"><span>)</span><button>🔍 GET</button></form>
+                <label class="cs-cap">Capacity <select>${[1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}<option value="custom">Custom…</option></select></label>
+                <form class="cs-form cap" hidden><input name="cap" inputmode="numeric" placeholder="size" aria-label="Custom capacity" autocomplete="off"><button>✔ Set size</button></form>
                 <button type="button" class="cs-ghost dark" data-act="clear">🧹 Empty cache</button>
             </div>
             <details class="cs-script">
@@ -162,7 +163,15 @@
         const els = new Map();       // element key -> node card / chip on the board
         let cap = capacity || c.cap, setup = [], ops = [];
         let data, frames, at = 0, timer = null, width = 0, height = 0, asked = new Set();
-        $('.cs-cap select').value = cap;
+        showCap();
+
+        // 1-5 sit in the list; any other size shows in the "Custom" box
+        function showCap() {
+            const listed = cap <= 5;
+            $('.cs-cap select').value = listed ? cap : 'custom';
+            $('.cs-form.cap').hidden = listed;
+            $('.cs-form.cap input').value = listed ? '' : cap;
+        }
 
         function stop() {
             clearTimeout(timer);
@@ -175,10 +184,11 @@
             // Shrink to the width, and to the window height so board and controls fit together
             const around = $('.cs-stage').offsetHeight - viewport.offsetHeight;
             const tall = Math.max(.62, (window.innerHeight - around - 16) / height);
-            const scale = Math.min(1, viewport.clientWidth / width, tall) || 1;
+            // Never below .55: a long cache scrolls sideways instead of turning unreadable
+            const scale = Math.min(1, Math.max(.55, viewport.clientWidth / width), tall) || 1;
             world.style.transform = `scale(${scale})`;
             world.style.left = Math.max(0, (viewport.clientWidth - width * scale) / 2) + 'px';
-            viewport.style.height = height * scale + 'px';
+            viewport.style.height = height * scale + (width * scale > viewport.clientWidth + 1 ? 14 : 0) + 'px';
         }
 
         function place(key, cls, html, x, y, born) {
@@ -223,7 +233,8 @@
                 const at_ = pos[id];
                 if (!at_) return;
                 const cls = ['cs-node', 'data', +id === frame.hot && 'hot', +id === frame.doom && 'doom', +id === frame.loose && 'loose'].filter(Boolean).join(' ');
-                const html = `<b>${esc(n.key)} <span>:</span> ${esc(n.val)}</b><small>${lfu ? `used ${n.freq}×` : 'key : value'}</small>${+id === frame.doom ? '<i>🥺</i>' : +id === frame.hot ? '<i>😎</i>' : ''}`;
+                const size = String(n.key).length + String(n.val).length;
+                const html = `<b class="${size > 12 ? 'tiny' : size > 6 ? 'small' : ''}" title="${esc(n.key)} : ${esc(n.val)}">${esc(n.key)} <span>:</span> ${esc(n.val)}</b><small>${lfu ? `used ${n.freq}×` : 'key : value'}</small>${+id === frame.doom ? '<i>🥺</i>' : +id === frame.hot ? '<i>😎</i>' : ''}`;
                 put('n' + id, cls, html, at_[0], at_[1], true);
             });
 
@@ -294,6 +305,12 @@
             at = Math.max(0, Math.min(n, frames.length - 1));
             const frame = frames[at];
             draw(frame);
+            // In a long cache, slide to the node being worked on
+            const focus = els.get('n' + (frame.doom || frame.hot));
+            if (focus && viewport.scrollWidth > viewport.clientWidth) {
+                const scale = world.getBoundingClientRect().width / width;
+                viewport.scrollTo({ left: parseFloat(focus.style.left) * scale - viewport.clientWidth / 2, behavior: 'smooth' });
+            }
 
             $('.cs-say').innerHTML = frame.say;
             $('.cs-why').textContent = frame.why || '';
@@ -317,7 +334,7 @@
 
             const used = frame.map.length;
             $('.cs-meters').innerHTML = `
-                <div><small>seats used</small><span class="cs-seats">${Array.from({ length: Math.max(cap, used) }, (_, i) => `<i class="${i >= cap ? 'over' : i < used ? 'full' : ''}"></i>`).join('')}</span><b>${used} / ${cap}</b></div>
+                <div><small>seats used</small><span class="cs-seats">${cap > 12 ? '' : Array.from({ length: Math.max(cap, used) }, (_, i) => `<i class="${i >= cap ? 'over' : i < used ? 'full' : ''}"></i>`).join('')}</span><b>${used} / ${cap}</b></div>
                 ${kind === 'lfu' ? `<div><small>min_freq</small><b>${frame.min || '–'}</b></div>` : ''}
                 <div class="wide"><small>what get() returned</small><b>${frame.results.map(esc).join(' , ') || '–'}</b></div>`;
 
@@ -360,8 +377,10 @@
             frames = data.frames;
             asked = new Set();
             const rows = Math.max(...frames.map(f => f.rows.length));
-            const slots = Math.max(cap + (kind === 'lru' ? 3 : 2), 4);
-            width = LEFT + slots * STEP - (STEP - W) + 14;
+            // Sized by the longest list this run reaches, so a huge capacity stays compact
+            const slots = Math.max(...frames.map(f => Math.max(...f.rows.map(r => r.ids.length)))) + 3;
+            const chips = Math.max(...frames.map(f => f.map.length));
+            width = Math.max(LEFT + Math.max(slots, 4) * STEP - (STEP - W) + 14, LEFT + chips * 84 + 14);
             height = TOP + rows * ROW + 6;
             world.style.width = width + 'px';
             world.style.height = height + 'px';
@@ -395,6 +414,14 @@
             e.preventDefault();
             const form = e.target;
             attempt(() => {
+                if (form.matches('.cap')) {
+                    const text = form.cap.value.trim();
+                    if (!/^\d+$/.test(text) || +text < 1) throw new Error('Capacity must be a whole number, 1 or more.');
+                    cap = +text;
+                    showCap();
+                    mark(null);
+                    return load({ setup: [], ops: [] });
+                }
                 if (form.closest('.cs-script')) {
                     const next = parseOps(form.script.value);
                     if (!next.length) throw new Error('Type at least one operation.');
@@ -430,7 +457,7 @@
             if (lab !== undefined) {
                 const [, , , , labCap, fill, op] = c.lab[+lab];
                 cap = labCap;
-                $('.cs-cap select').value = cap;
+                showCap();
                 load({ setup: parseOps(fill), ops: parseOps(op) });
                 mark(target);
                 toStage();
@@ -464,7 +491,12 @@
         });
 
         $('.cs-cap select').addEventListener('change', e => {
+            if (e.target.value === 'custom') {
+                $('.cs-form.cap').hidden = false;
+                return $('.cs-form.cap input').focus();
+            }
             cap = +e.target.value;
+            showCap();
             mark(null);
             load({ setup: [], ops: [] });
         });
@@ -501,7 +533,7 @@
         if (!kind) return;
         // The LFU button has its own capacity box beside it
         const typed = kind === 'lfu' ? +document.getElementById('lfuCapacityInput')?.value : 0;
-        open(kind, typed ? Math.min(5, Math.max(1, Math.round(typed))) : undefined);
+        open(kind, typed >= 1 ? Math.round(typed) : undefined);
     });
 
     // Opening any other tool replaces the main area: release timers and scroll lock
