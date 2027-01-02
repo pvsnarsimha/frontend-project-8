@@ -1,0 +1,59 @@
+/* The main array view. Every rule keeps low specificity (:where) so the
+   highlight colours that the algorithm animations add still win. */
+.array-head { display: none; }
+.array-head.on { display: block; font-family: 'Segoe UI', system-ui, sans-serif; color: #1e1b4b; }
+.ah-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.ah-decl { font: 800 17px 'JetBrains Mono', 'Courier New', monospace; background: #161a36; color: #fff; border-radius: 12px; padding: 8px 14px; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.ah-decl b { color: #7dd3fc; font-weight: 800; } .ah-decl i { color: #fde68a; font-style: normal; }
+.ah-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ah-chips button { border: 2px solid #ddd6fe; background: #fff; color: #5b21b6; border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ah-chips button[aria-pressed="true"] { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+.ah-inspect { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; min-height: 34px; align-items: center; font-size: 13px; }
+.ah-inspect span { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 5px 10px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-weight: 700; }
+.ah-inspect em { color: #64748b; font-style: normal; }
+
+.array-container:where(:has(> .array-element)) {
+    align-items: center; align-content: center; gap: 30px 5px; min-height: 250px; margin: 12px 0 0; padding: 34px 14px 26px;
+    border-radius: 20px; border: 1px solid #e0e7ff;
+    background: radial-gradient(#c7d2fe 1px, transparent 1.4px) 0 0 / 18px 18px, linear-gradient(180deg, #fbfbff, #eef2ff);
+}
+:where(.array-container > .array-element) { position: relative; margin: 0; }
+:where(.array-container > .array-element) > .element-value {
+    min-width: 66px; width: auto; height: 66px; padding: 0 12px;
+    border-radius: 16px; border: 2px solid rgba(255,255,255,.85);
+    background: linear-gradient(155deg, #6366f1, #4338ca 60%, #312e81);
+    font: 800 1.3rem 'JetBrains Mono', 'Courier New', monospace;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 6px 0 #1e1b4b33, 0 14px 22px -10px #312e81aa;
+    cursor: pointer;
+}
+:where(.array-container > .array-element:hover) > .element-value { transform: translateY(-7px) rotate(-3deg); filter: brightness(1.15); }
+:where(.array-container > .array-element) > .element-index {
+    margin-top: 12px; padding: 1px 10px; border-radius: 99px; background: #fff; border: 1.5px solid #c7d2fe;
+    color: #4338ca; font: 800 12px 'JetBrains Mono', 'Courier New', monospace;
+}
+.array-element.is-picked > .element-index { background: #facc15; border-color: #facc15; color: #1e1b4b; }
+.array-element.is-picked > .element-value { outline: 4px solid #facc15; outline-offset: 2px; }
+
+/* FIRST and LAST flags */
+.array-container > .array-element:not(.array-element ~ .array-element)::before,
+.array-container > .array-element:not(:has(~ .array-element))::before {
+    content: 'first'; position: absolute; top: -24px; font-size: 10px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase;
+    color: #fff; background: #0d9488; border-radius: 6px; padding: 1px 7px;
+}
+.array-container > .array-element:not(:has(~ .array-element))::before { content: 'last'; background: #db2777; }
+.array-container > .array-element:not(.array-element ~ .array-element):not(:has(~ .array-element))::before { content: 'first & last'; background: #6d28d9; white-space: nowrap; }
+
+/* Optional rows under each cell */
+.array-container > .array-element::after { display: none; margin-top: 5px; font: 700 10px 'JetBrains Mono', 'Courier New', monospace; color: #64748b; white-space: pre; text-align: center; line-height: 1.5; }
+.array-container.show-addr > .array-element::after { display: block; content: attr(data-addr); }
+.array-container.show-neg > .array-element::after { display: block; content: attr(data-neg); color: #be185d; }
+.array-container.show-addr.show-neg > .array-element::after { content: attr(data-neg) "\A" attr(data-addr); }
+
+.array-container > .array-empty-state { border: 3px dashed #c7d2fe; border-radius: 20px; width: 100%; color: #4338ca; }
+
+@media (max-width: 768px) {
+    :where(.array-container > .array-element) > .element-value { min-width: 50px; height: 50px; font-size: 1rem; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :where(.array-container > .array-element) > .element-value { transition: none; }
+}
