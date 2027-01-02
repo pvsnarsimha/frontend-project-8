@@ -66,7 +66,7 @@
             <button type="button" class="fl-btn o" data-act="back">⏮ Back</button>
             <button type="button" class="fl-btn o" data-act="nextop" hidden>⏩ Next operation</button>
             <div class="fl-speed">${[0.5, 1, 2, 4].map(s => `<button type="button" data-speed="${s}" class="${s === 1 ? 'on' : ''}">${s}×</button>`).join('')}</div>
-            <button type="button" class="fl-btn o" data-act="classic">🧪 Classic visualizer</button>
+            ${lesson.noClassic ? '' : '<button type="button" class="fl-btn o" data-act="classic">🧪 Classic visualizer</button>'}
             <button type="button" class="fl-btn o" data-act="return">↩ Return to Array</button>
         </div>
 

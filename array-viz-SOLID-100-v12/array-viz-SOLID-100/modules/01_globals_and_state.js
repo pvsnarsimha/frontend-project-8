@@ -603,9 +603,6 @@ let logEntries = [];
 let logCount = 0;
 // Add with other data variables
 // Pattern Search Variables
-let currentPatternAlgorithm = null;
-let isPatternSearchRunning = false;
-let originalArrayBeforePatternSearch = [];
 // Add with other data variables
 let isWordAbbrValidationRunning = false;
 let originalWord = '';
@@ -1572,14 +1569,6 @@ const setLogCountBtn = document.getElementById('setLogCountBtn');
 const logInputs = document.getElementById('logInputs');
 const reorderLogsBtn = document.getElementById('reorderLogsBtn');
 // Pattern Search DOM Elements
-const rabinKarpBtn = document.getElementById('rabinKarpBtn');
-const zAlgorithmBtn = document.getElementById('zAlgorithmBtn');
-const patternSearchGroup = document.getElementById('patternSearchGroup');
-const patternAlgorithmTitle = document.getElementById('patternAlgorithmTitle');
-const searchTextInput = document.getElementById('searchTextInput');
-const searchPatternInput = document.getElementById('searchPatternInput');
-const startPatternSearchBtn = document.getElementById('startPatternSearchBtn');
-const cancelPatternSearchBtn = document.getElementById('cancelPatternSearchBtn');
 // Add with other event listeners
 const wordAbbrValidationBtn = document.getElementById('wordAbbrValidationBtn');
 // Add Enter key support
